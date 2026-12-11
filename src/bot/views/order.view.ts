@@ -15,6 +15,12 @@ const SOURCE_LABELS: Record<string, string> = {
   tg: "Telegram",
 };
 
+const SOURCE_BANNERS: Record<string, string> = {
+  kwork: "assets/kwork.jpg",
+  freelancehunt: "assets/freelancehunt.jpg",
+  tg: "assets/tg.jpg",
+};
+
 function escapeHtml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -67,5 +73,8 @@ export const orderView = {
         <tg-button type="url" url="${order.url}">${icons.file} Открыть заказ</tg-button>
       </tg-button-row>
     `;
+  },
+  getBanner(source: string): string {
+    return SOURCE_BANNERS[source] ?? "assets/tg.jpg";
   },
 };

@@ -1,17 +1,26 @@
-import type { Context } from "grammy";
+import path from "node:path";
+import { InputFile, type Context } from "grammy";
 import type { InputRichMessage } from "grammy/types";
+
+function buildRichMessage(html: string, banner?: string): InputRichMessage {
+  if (!banner) return { html };
+
+  const media = banner.startsWith("http")
+    ? banner
+    : new InputFile(path.resolve(process.cwd(), banner));
+
+  return {
+    html,
+    media: [{ id: "banner", media: { type: "photo", media } }],
+  };
+}
 
 export async function showRichScreen(
   ctx: Context,
   html: string,
-  photoUrl?: string,
+  banner?: string,
 ): Promise<number | undefined> {
-  const richMessage: InputRichMessage = photoUrl
-    ? {
-        html,
-        media: [{ id: "banner", media: { type: "photo", media: photoUrl } }],
-      }
-    : { html };
+  const richMessage = buildRichMessage(html, banner);
 
   if (ctx.callbackQuery?.message && ctx.chat) {
     try {
@@ -36,12 +45,13 @@ export async function editRichById(
   chatId: number,
   messageId: number,
   html: string,
+  banner?: string,
 ) {
   try {
     await ctx.api.raw.editMessageText({
       chat_id: chatId,
       message_id: messageId,
-      rich_message: { html },
+      rich_message: buildRichMessage(html, banner),
     });
   } catch (error) {
     console.error(error);

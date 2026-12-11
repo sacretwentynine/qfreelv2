@@ -1,5 +1,6 @@
-import { Api } from "grammy";
-import { freelancehuntParser } from "../parsers/freelancehunt.parser.js";
+import path from "node:path";
+import { Api, InputFile } from "grammy";
+import { freelancehuntParser } from "../parsers/freelanceHunt.parser.js";
 import { tgParser } from "../parsers/tg.parser.js";
 import { kworkParser } from "../parsers/kwork.parser.js";
 import { OrderRepository } from "../repositories/order.repository.js";
@@ -104,6 +105,20 @@ export const OrderService = {
             chat_id: Number(user.telegramId),
             rich_message: {
               html: orderView.renderCard(order),
+              media: [
+                {
+                  id: "banner",
+                  media: {
+                    type: "photo",
+                    media: new InputFile(
+                      path.resolve(
+                        process.cwd(),
+                        orderView.getBanner(order.source),
+                      ),
+                    ),
+                  },
+                },
+              ],
             },
           });
 

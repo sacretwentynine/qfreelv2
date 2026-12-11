@@ -9,12 +9,17 @@ export function registerMenuHandlers(bot: Bot) {
   const pendingEdit = new Map<number, EditableField>();
   const lastMenuMessageId = new Map<number, number>();
 
-  async function updateMenuScreen(ctx: Context, userId: number, html: string) {
+  async function updateMenuScreen(
+    ctx: Context,
+    userId: number,
+    html: string,
+    banner?: string,
+  ) {
     const msgId = lastMenuMessageId.get(userId);
     if (msgId && ctx.chat) {
-      await editRichById(ctx, ctx.chat.id, msgId, html);
+      await editRichById(ctx, ctx.chat.id, msgId, html, banner);
     } else {
-      const newId = await showRichScreen(ctx, html);
+      const newId = await showRichScreen(ctx, html, banner);
       if (newId) lastMenuMessageId.set(userId, newId);
     }
   }
@@ -26,7 +31,11 @@ export function registerMenuHandlers(bot: Bot) {
     const user = await UserService.syncFromTelegram(ctx.from);
     if (!user) return;
 
-    const msgId = await showRichScreen(ctx, userView.renderMainMenu(user));
+    const msgId = await showRichScreen(
+      ctx,
+      userView.renderMainMenu(user),
+      "assets/main.jpg",
+    );
     if (msgId) lastMenuMessageId.set(ctx.from.id, msgId);
   });
 
@@ -52,6 +61,7 @@ export function registerMenuHandlers(bot: Bot) {
       ctx,
       ctx.from.id,
       userView.renderTagsMenu(updatedUser),
+      "assets/profile.jpg",
     );
   });
 
@@ -80,6 +90,7 @@ export function registerMenuHandlers(bot: Bot) {
       ctx,
       ctx.from.id,
       userView.renderTagsMenu(updatedUser),
+      "assets/profile.jpg",
     );
   });
 
@@ -93,7 +104,7 @@ export function registerMenuHandlers(bot: Bot) {
     if (!user) return;
 
     await ctx.answerCallbackQuery();
-    await showRichScreen(ctx, userView.renderMainMenu(user));
+    await showRichScreen(ctx, userView.renderMainMenu(user), "assets/main.jpg");
   });
 
   bot.callbackQuery("menu:profile", async (ctx) => {
@@ -106,7 +117,11 @@ export function registerMenuHandlers(bot: Bot) {
     if (!user) return;
 
     await ctx.answerCallbackQuery();
-    await showRichScreen(ctx, userView.renderProfileSetting(user));
+    await showRichScreen(
+      ctx,
+      userView.renderProfileSetting(user),
+      "assets/profile.jpg",
+    );
   });
 
   bot.callbackQuery("menu:toggle_active", async (ctx) => {
@@ -117,7 +132,11 @@ export function registerMenuHandlers(bot: Bot) {
     if (!updatedUser) return;
 
     await ctx.answerCallbackQuery("Успешно");
-    await showRichScreen(ctx, userView.renderMainMenu(updatedUser));
+    await showRichScreen(
+      ctx,
+      userView.renderMainMenu(updatedUser),
+      "assets/main.jpg",
+    );
   });
 
   bot.callbackQuery("edit:tags", async (ctx) => {
@@ -130,7 +149,11 @@ export function registerMenuHandlers(bot: Bot) {
     if (!user) return;
 
     await ctx.answerCallbackQuery();
-    await showRichScreen(ctx, userView.renderTagsMenu(user));
+    await showRichScreen(
+      ctx,
+      userView.renderTagsMenu(user),
+      "assets/profile.jpg",
+    );
   });
 
   bot.callbackQuery(/^edit:(aiStack|aiBio|aiPortfolio)$/, async (ctx) => {
@@ -155,7 +178,7 @@ export function registerMenuHandlers(bot: Bot) {
     `;
 
     await ctx.answerCallbackQuery();
-    await showRichScreen(ctx, html);
+    await showRichScreen(ctx, html, "assets/profile.jpg");
   });
 
   bot.on("message:text", async (ctx) => {
@@ -181,6 +204,7 @@ export function registerMenuHandlers(bot: Bot) {
       ctx,
       ctx.from.id,
       userView.renderProfileSetting(updatedUser),
+      "assets/profile.jpg",
     );
   });
 }
