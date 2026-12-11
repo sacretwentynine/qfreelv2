@@ -1,6 +1,6 @@
 import path from "node:path";
 import { Api, InputFile } from "grammy";
-import { freelancehuntParser } from "../parsers/freelanceHunt.parser.js";
+import { freelancehuntParser } from "../parsers/freelancehunt.parser.js";
 import { tgParser } from "../parsers/tg.parser.js";
 import { kworkParser } from "../parsers/kwork.parser.js";
 import { OrderRepository } from "../repositories/order.repository.js";
