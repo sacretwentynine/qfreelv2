@@ -10,7 +10,7 @@ function buildRichMessage(html: string, banner?: string): InputRichMessage {
     : new InputFile(path.resolve(process.cwd(), banner));
 
   return {
-    html,
+    html: `<img src="tg://photo?id=banner" />\n${html}`,
     media: [{ id: "banner", media: { type: "photo", media } }],
   };
 }

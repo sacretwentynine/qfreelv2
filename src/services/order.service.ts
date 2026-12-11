@@ -104,7 +104,7 @@ export const OrderService = {
           await api.raw.sendRichMessage({
             chat_id: Number(user.telegramId),
             rich_message: {
-              html: orderView.renderCard(order),
+              html: `<img src="tg://photo?id=banner" />\n${orderView.renderCard(order)}`,
               media: [
                 {
                   id: "banner",
