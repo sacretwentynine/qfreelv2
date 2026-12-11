@@ -1,4 +1,4 @@
-import { db, orm } from "../prisma/db.js";
+import { orm } from "../prisma/db.js";
 
 export const UserRepository = {
   async findByTelegramId(telegramId: bigint) {
@@ -21,6 +21,24 @@ export const UserRepository = {
         firstName: data.firstName ?? null,
       },
       conflictOn: { telegramId: data.telegramId },
+    });
+  },
+  async updateTags(telegramId: bigint, tags: string[]) {
+    return await orm.User.where({ telegramId }).update({ tags });
+  },
+
+  async setActive(telegramId: bigint, isActive: boolean) {
+    return await orm.User.where({ telegramId }).update({ isActive });
+  },
+
+  async updateAiProfile(
+    telegramId: bigint,
+    data: { aiStack?: string; aiBio?: string; aiPortfolio?: string },
+  ) {
+    return await orm.User.where({ telegramId }).update({
+      aiStack: data.aiStack,
+      aiBio: data.aiBio,
+      aiPortfolio: data.aiPortfolio,
     });
   },
 };
