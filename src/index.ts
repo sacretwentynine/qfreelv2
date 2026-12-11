@@ -11,7 +11,7 @@ const bot = new Bot(env.BOT_TOKEN);
 bot.use(subscriptionMiddleware);
 registerMenuHandlers(bot);
 registerOrderHandlers(bot);
-cron.schedule("*/3 * * * *", () => {
+cron.schedule("*/10 * * * *", () => {
   OrderService.collectAndBroadcast(bot.api).catch((err) => {
     console.error("Cron parse error:", err);
   });
@@ -25,7 +25,7 @@ http
     res.writeHead(200, { "Content-Type": "text/plain" });
     res.end("OK");
   })
-  .listen(port, () => {
+  .listen(port, "0,0,0,0", () => {
     console.log(`Healthcheck server listening on port ${port}`);
   });
 bot.start({
