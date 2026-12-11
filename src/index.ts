@@ -25,7 +25,7 @@ http
     res.writeHead(200, { "Content-Type": "text/plain" });
     res.end("OK");
   })
-  .listen(port, "0,0,0,0", () => {
+  .listen(port, "0.0.0.0", () => {
     console.log(`Healthcheck server listening on port ${port}`);
   });
 bot.start({
