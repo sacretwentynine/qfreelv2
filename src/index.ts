@@ -1,11 +1,36 @@
+import http from "node:http";
 import { Bot } from "grammy";
 import { env } from "./config/env.js";
 import { registerMenuHandlers } from "./bot/handlers/menu.handler.js";
+import { registerOrderHandlers } from "./bot/handlers/order.handler.js";
+import { subscriptionMiddleware } from "./bot/middlewares/subscription.middleware.js";
+import cron from "node-cron";
+import { OrderService } from "./services/order.service.js";
 
 const bot = new Bot(env.BOT_TOKEN);
-
+bot.use(subscriptionMiddleware);
 registerMenuHandlers(bot);
+registerOrderHandlers(bot);
+cron.schedule("*/3 * * * *", () => {
+  OrderService.collectAndBroadcast(bot.api).catch((err) => {
+    console.error("Cron parse error:", err);
+  });
+});
 
 bot.catch((err) => console.error("Bot error:", err));
 
-bot.start({ onStart: () => console.log("🤖 Bot started!") });
+const port = Number(process.env.PORT) || 3000;
+http
+  .createServer((_req, res) => {
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end("OK");
+  })
+  .listen(port, () => {
+    console.log(`Healthcheck server listening on port ${port}`);
+  });
+bot.start({
+  onStart: () => {
+    console.log("🤖 Bot started!");
+    OrderService.collectAndBroadcast(bot.api).catch(console.error);
+  },
+});

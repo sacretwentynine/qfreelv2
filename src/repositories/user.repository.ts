@@ -41,4 +41,8 @@ export const UserRepository = {
       aiPortfolio: data.aiPortfolio,
     });
   },
+
+  async findActiveUsers() {
+    return await orm.User.where({ isActive: true }).all();
+  },
 };

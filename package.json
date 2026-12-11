@@ -20,14 +20,18 @@
     "@prisma/orm-target-postgres": "^8.0.0-rc.28",
     "@prisma/orm-toolchain": "^8.0.0-rc.28",
     "@types/pg": "^8.23.1",
+    "cheerio": "^1.2.0",
     "dotenv": "^18.0.10",
+    "fast-xml-parser": "^5.12.1",
     "grammy": "^1.48.0",
+    "node-cron": "^4.6.0",
     "pg": "^8.23.1",
     "temporal-polyfill": "^1.0.9",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/node-cron": "^3.0.11",
     "prisma": "^8.0.0-rc.42",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
