@@ -90,10 +90,6 @@ export const userView = {
         <tg-button type="callback_data" data="edit:aiPortfolio">${icons.file} Портфолио</tg-button>
       </tg-button-row>
 
-      <tg-button-row align="center">
-  <tg-button type="callback_data" data="edit:sources">${icons.catalog} Биржи</tg-button>
-</tg-button-row>
-
 <tg-button-row align="center">
   <tg-button type="callback_data" data="edit:sources">${icons.catalog} Биржи</tg-button>
   <tg-button type="callback_data" data="menu:toggle_test">${
