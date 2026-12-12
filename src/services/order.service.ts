@@ -1,5 +1,6 @@
 import path from "node:path";
 import { Api, InputFile } from "grammy";
+import { env } from "../config/env.js";
 import { freelancehuntParser } from "../parsers/freelancehunt.parser.js";
 import { tgParser } from "../parsers/tg.parser.js";
 import { kworkParser } from "../parsers/kwork.parser.js";
@@ -9,21 +10,21 @@ import { orderView } from "../bot/views/order.view.js";
 
 const STOP_WORDS = [
   "erid",
-  "реклам",
+  "реклама в канале",
+  "купить рекламу",
   "подписывайся",
   "казино",
-  "ставк",
+  "ставки на спорт",
+  "букмекер",
   "арбитраж",
-  "крипт",
+  "криптообмен",
   "менеджер wb",
   "вайлдберриз",
   "озон",
   "халявные",
   "https://telegram.me/",
-  "подработка",
   "жесть",
   "18+",
-  "заходи",
   "ученик",
   "зарабатыва",
   "заработал",
@@ -46,10 +47,15 @@ const STOP_WORDS = [
   "резюме",
   "ищу работу",
   "хочешь работать",
-  "Гибкий график",
-  "Хочу в команду",
-  " зарабатывать от",
+  "гибкий график",
+  "хочу в команду",
+  "зарабатывать от",
+  "выявить мошенника",
+  "ЧитатьБольше",
+  "вакансий тут ",
 ];
+
+const failedParsers = new Set<string>();
 
 function matchesTag(haystack: string, tag: string): boolean {
   const escaped = tag.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -58,15 +64,72 @@ function matchesTag(haystack: string, tag: string): boolean {
   return regex.test(haystack);
 }
 
+async function runParser<T>(
+  name: string,
+  fn: () => Promise<T[]>,
+): Promise<{ name: string; orders: T[]; error?: string }> {
+  try {
+    const orders = await fn();
+    return { name, orders };
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    console.error(`[Parser:${name}] FAILED:`, err);
+    return { name, orders: [], error };
+  }
+}
+
+async function notifyAdminAboutParsers(
+  api: Api,
+  results: { name: string; orders: unknown[]; error?: string }[],
+) {
+  if (!env.ADMIN_ID) return;
+
+  for (const res of results) {
+    const isBroken = Boolean(res.error) || res.orders.length === 0;
+
+    if (isBroken && !failedParsers.has(res.name)) {
+      failedParsers.add(res.name);
+      const reason = res.error ?? "вернул 0 заказов";
+      await api
+        .sendMessage(
+          env.ADMIN_ID,
+          `⚠️ Парсер <b>${res.name}</b> упал: ${reason}`,
+          {
+            parse_mode: "HTML",
+          },
+        )
+        .catch(() => {});
+    } else if (!isBroken && failedParsers.has(res.name)) {
+      failedParsers.delete(res.name);
+      await api
+        .sendMessage(
+          env.ADMIN_ID,
+          `✅ Парсер <b>${res.name}</b> восстановился (найдено: ${res.orders.length})`,
+          { parse_mode: "HTML" },
+        )
+        .catch(() => {});
+    }
+  }
+}
+
 export const OrderService = {
   async collectAndBroadcast(api: Api) {
     const results = await Promise.all([
-      freelancehuntParser.parse(),
-      tgParser.parse(),
-      kworkParser.parse(),
+      runParser("freelancehunt", () => freelancehuntParser.parse()),
+      runParser("tg", () => tgParser.parse()),
+      runParser("kwork", () => kworkParser.parse()),
     ]);
 
-    const allOrders = results.flat();
+    await notifyAdminAboutParsers(api, results);
+
+    const summary = results
+      .map(
+        (r) =>
+          `${r.name}: ${r.orders.length}${r.error ? ` (ERR: ${r.error})` : ""}`,
+      )
+      .join(" | ");
+
+    const allOrders = results.flatMap((r) => r.orders);
 
     const uniqueOrders = [
       ...new Map(allOrders.map((o) => [o.url, o])).values(),
@@ -77,11 +140,9 @@ export const OrderService = {
     );
 
     const newOrders = uniqueOrders.filter((o) => !existingUrls.has(o.url));
-
     const savedOrders = await OrderRepository.createOrders(newOrders);
-    console.log(
-      `[Parser] Найдено: ${allOrders.length}, Новых: ${savedOrders.length}`,
-    );
+
+    console.log(`[Parser] ${summary} | Новых: ${savedOrders.length}`);
     if (savedOrders.length === 0) return;
 
     const users = await UserRepository.findActiveUsers();
@@ -92,14 +153,18 @@ export const OrderService = {
           user.id,
           order.id,
         );
-
         if (alreadySent) continue;
 
         const haystack = `${order.title} ${order.description}`.toLowerCase();
-        if (STOP_WORDS.some((w) => haystack.includes(w))) continue;
+        const blockedBy = STOP_WORDS.find((w) => haystack.includes(w));
+        if (blockedBy) {
+          console.log(`[Filter] Срезан "${blockedBy}": ${order.title}`);
+          continue;
+        }
 
         const matched = user.tags.some((t) => matchesTag(haystack, t));
         if (!matched) continue;
+
         try {
           await api.raw.sendRichMessage({
             chat_id: Number(user.telegramId),
