@@ -49,4 +49,7 @@ export const UserRepository = {
   async updateDisabledSources(telegramId: bigint, disabledSources: string[]) {
     return await orm.User.where({ telegramId }).update({ disabledSources });
   },
+  async updateTestMode(telegramId: bigint, testMode: boolean) {
+    return await orm.User.where({ telegramId }).update({ testMode });
+  },
 };

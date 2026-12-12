@@ -163,8 +163,10 @@ export const OrderService = {
           continue;
         }
 
-        const matched = user.tags.some((t) => matchesTag(haystack, t));
-        if (!matched) continue;
+        if (!user.testMode) {
+          const matched = user.tags.some((t) => matchesTag(haystack, t));
+          if (!matched) continue;
+        }
 
         try {
           await api.raw.sendRichMessage({

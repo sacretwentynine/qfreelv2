@@ -236,4 +236,39 @@ export function registerMenuHandlers(bot: Bot) {
       "assets/profile.jpg",
     );
   });
+
+  bot.callbackQuery("menu:toggle_test", async (ctx) => {
+    const user = await UserService.syncFromTelegram(ctx.from);
+    if (!user) return;
+
+    const updated = await UserService.toggleTestMode(user.telegramId);
+    if (!updated) return;
+
+    await ctx.answerCallbackQuery(
+      updated.testMode ? "Тест-режим включён" : "Тест-режим выключен",
+    );
+    await showRichScreen(
+      ctx,
+      userView.renderProfileSetting(updated),
+      "assets/profile.jpg",
+    );
+  });
+
+  bot.command("test", async (ctx) => {
+    if (!ctx.from) return;
+    await ctx.deleteMessage().catch(() => {});
+
+    const user = await UserService.syncFromTelegram(ctx.from);
+    if (!user) return;
+
+    const updated = await UserService.toggleTestMode(user.telegramId);
+    if (!updated) return;
+
+    await updateMenuScreen(
+      ctx,
+      ctx.from.id,
+      userView.renderMainMenu(updated),
+      "assets/main.jpg",
+    );
+  });
 }

@@ -70,4 +70,9 @@ export const UserService = {
 
     return UserRepository.updateDisabledSources(telegramId, next);
   },
+  async toggleTestMode(telegramId: bigint) {
+    const user = await UserRepository.findByTelegramId(telegramId);
+    if (!user) return null;
+    return UserRepository.updateTestMode(telegramId, !user.testMode);
+  },
 };

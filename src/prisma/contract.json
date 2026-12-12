@@ -325,6 +325,13 @@
                   "kind": "scalar"
                 }
               },
+              "testMode": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -391,6 +398,9 @@
                 },
                 "telegramId": {
                   "column": "telegramId"
+                },
+                "testMode": {
+                  "column": "testMode"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -701,6 +711,15 @@
                   "dataType": "pg/int8",
                   "nullable": false
                 },
+                "testMode": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -736,7 +755,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9d6191cc986ed5920a3c40afefbf61d1e7ae6a7d3703f43d5d99da795801ff1e"
+    "storageHash": "75ced4a6ed455049421e68cd4ca097d3c576bda6fd7ade618f0326bd89205e5b"
   },
   "execution": {
     "executionHash": "fcc062fa2d5eb86ad6f63b425fa94a0c13ee558bcfcdd06abd48347858085648",

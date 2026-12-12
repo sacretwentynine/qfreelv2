@@ -8,6 +8,7 @@ export interface UserProfileViewData {
   aiBio: string | null;
   aiPortfolio: string | null;
   disabledSources: readonly string[];
+  testMode: boolean;
 }
 
 function escapeHtml(text: string): string {
@@ -41,6 +42,7 @@ export const userView = {
         <tr><td>Рассылка заказов: ${status}</td></tr>
         <tr><td>${icons.price} Теги: ${tagsText}</td></tr>
         <tr><td>${icons.catalog} Биржи: ${sourcesText}</td></tr>
+        <tr><td>Тест-режим (все заказы): ${user.testMode ? `${icons.ok} <b>Вкл</b>` : `${icons.cancel} <b>Выкл</b>`}</td></tr>
       </table>
 
       <tg-button-row align="center">
@@ -90,6 +92,13 @@ export const userView = {
 
       <tg-button-row align="center">
   <tg-button type="callback_data" data="edit:sources">${icons.catalog} Биржи</tg-button>
+</tg-button-row>
+
+<tg-button-row align="center">
+  <tg-button type="callback_data" data="edit:sources">${icons.catalog} Биржи</tg-button>
+  <tg-button type="callback_data" data="menu:toggle_test">${
+    user.testMode ? `${icons.ok} Тест: ВКЛ` : `${icons.cancel} Тест: ВЫКЛ`
+  }</tg-button>
 </tg-button-row>
 
       <tg-button-row align="center">

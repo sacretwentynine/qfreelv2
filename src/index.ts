@@ -29,8 +29,16 @@ http
     console.log(`Healthcheck server listening on port ${port}`);
   });
 bot.start({
-  onStart: () => {
+  onStart: async () => {
     console.log("🤖 Bot started!");
+    await bot.api
+      .setMyCommands([
+        { command: "start", description: "Главное меню" },
+        { command: "test", description: "Прислать тестовый заказ" },
+        { command: "add", description: "Добавить теги (/add react, бот)" },
+        { command: "del", description: "Удалить теги по номерам (/del 1 2)" },
+      ])
+      .catch(console.error);
     OrderService.collectAndBroadcast(bot.api).catch(console.error);
   },
 });

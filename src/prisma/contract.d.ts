@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'9d6191cc986ed5920a3c40afefbf61d1e7ae6a7d3703f43d5d99da795801ff1e'>;
+  StorageHashBase<'75ced4a6ed455049421e68cd4ca097d3c576bda6fd7ade618f0326bd89205e5b'>;
 export type ExecutionHash =
   ExecutionHashBase<'fcc062fa2d5eb86ad6f63b425fa94a0c13ee558bcfcdd06abd48347858085648'>;
 export type ProfileHash =
@@ -338,6 +338,7 @@ export namespace Models {
     isActive: FieldOutputTypes['public']['User']['isActive'];
     tags: FieldOutputTypes['public']['User']['tags'];
     telegramId: FieldOutputTypes['public']['User']['telegramId'];
+    testMode: FieldOutputTypes['public']['User']['testMode'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     username: FieldOutputTypes['public']['User']['username'];
     sentOrders: public_SentOrder[];
@@ -598,6 +599,16 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly testMode: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly updatedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -823,6 +834,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8@1' };
               };
+              readonly testMode: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -863,6 +878,7 @@ type ContractBase = Omit<
                 readonly isActive: { readonly column: 'isActive' };
                 readonly tags: { readonly column: 'tags' };
                 readonly telegramId: { readonly column: 'telegramId' };
+                readonly testMode: { readonly column: 'testMode' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly username: { readonly column: 'username' };
               };
