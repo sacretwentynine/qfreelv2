@@ -1,12 +1,10 @@
 import path from "node:path";
 import { Api, InputFile } from "grammy";
 import { env } from "../config/env.js";
-import { freelancehuntParser } from "../parsers/freelancehunt.parser.js";
-import { tgParser } from "../parsers/tg.parser.js";
-import { kworkParser } from "../parsers/kwork.parser.js";
 import { OrderRepository } from "../repositories/order.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import { orderView } from "../bot/views/order.view.js";
+import { ALL_PARSERS } from "../parsers/index.js";
 
 const STOP_WORDS = [
   "erid",
@@ -114,11 +112,11 @@ async function notifyAdminAboutParsers(
 
 export const OrderService = {
   async collectAndBroadcast(api: Api) {
-    const results = await Promise.all([
-      runParser("freelancehunt", () => freelancehuntParser.parse()),
-      runParser("tg", () => tgParser.parse()),
-      runParser("kwork", () => kworkParser.parse()),
-    ]);
+    const results = await Promise.all(
+      ALL_PARSERS.map((parser) =>
+        runParser(parser.source, () => parser.parse()),
+      ),
+    );
 
     await notifyAdminAboutParsers(api, results);
 

@@ -1,4 +1,5 @@
 import { icons, tableSpacer } from "../../utils/icons.js";
+import { ALL_SOURCES } from "../../config/sources.js";
 
 export interface OrderCardData {
   id: number;
@@ -9,23 +10,9 @@ export interface OrderCardData {
   budget: string | null;
 }
 
-const SOURCE_LABELS: Record<string, string> = {
-  kwork: "Kwork",
-  freelancehunt: "Freelancehunt",
-  tg: "Telegram",
-  fl: "FL.ru",
-  freelanceru: "Freelance.ru",
-  freelancekz: "Freelance.kz",
-};
-
-const SOURCE_BANNERS: Record<string, string> = {
-  kwork: "assets/kwork.jpg",
-  freelancehunt: "assets/freelancehunt.jpg",
-  tg: "assets/tg.jpg",
-  fl: "assets/fl.jpg",
-  freelanceru: "assets/freelanceru.jpg",
-  freelancekz: "assets/freelancekz.jpg",
-};
+const SOURCE_MAP = new Map<string, (typeof ALL_SOURCES)[number]>(
+  ALL_SOURCES.map((s) => [s.id, s]),
+);
 
 function escapeHtml(text: string): string {
   return text
@@ -36,7 +23,7 @@ function escapeHtml(text: string): string {
 
 export const orderView = {
   renderCard(order: OrderCardData): string {
-    const sourceLabel = SOURCE_LABELS[order.source] ?? order.source;
+    const sourceLabel = SOURCE_MAP.get(order.source)?.label ?? order.source;
     const budgetRow = order.budget
       ? `<tr><td>${icons.price} <b>Бюджет:</b> ${escapeHtml(order.budget)}</td></tr>`
       : "";
@@ -59,7 +46,7 @@ export const orderView = {
         <tg-button type="callback_data" data="order:offer:${order.id}">${icons.add} Сгенерировать оффер</tg-button>
       </tg-button-row>
 
-         <tg-button-row align="center">
+      <tg-button-row align="center">
         <tg-button type="callback_data" data="menu:main">${icons.back} В меню</tg-button>
       </tg-button-row>
     `;
@@ -80,7 +67,8 @@ export const orderView = {
       </tg-button-row>
     `;
   },
+
   getBanner(source: string): string {
-    return SOURCE_BANNERS[source] ?? "assets/tg.jpg";
+    return SOURCE_MAP.get(source)?.banner ?? "assets/tg.jpg";
   },
 };
