@@ -19,6 +19,13 @@ const TG_CHANNELS = [
   "frilans",
   "FRILANSb",
   "frilanss",
+  "hmoffice",
+  "workitkz",
+  "it_jobs_kz",
+  "ml_jobs_kz",
+  "vakankz",
+  "arbitans",
+  "jobmar",
 ]; // channels for parse
 
 export const tgParser: OrderParser = {

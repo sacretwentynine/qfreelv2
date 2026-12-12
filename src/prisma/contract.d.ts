@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'ace9c1c90ec2bf556ba00b56e575d867c945e8947dfbad8a8965b9ec96cf5b34'>;
+  StorageHashBase<'9d6191cc986ed5920a3c40afefbf61d1e7ae6a7d3703f43d5d99da795801ff1e'>;
 export type ExecutionHash =
   ExecutionHashBase<'fcc062fa2d5eb86ad6f63b425fa94a0c13ee558bcfcdd06abd48347858085648'>;
 export type ProfileHash =
@@ -332,6 +332,7 @@ export namespace Models {
     aiPortfolio: FieldOutputTypes['public']['User']['aiPortfolio'];
     aiStack: FieldOutputTypes['public']['User']['aiStack'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
+    disabledSources: FieldOutputTypes['public']['User']['disabledSources'];
     firstName: FieldOutputTypes['public']['User']['firstName'];
     id: FieldOutputTypes['public']['User']['id'];
     isActive: FieldOutputTypes['public']['User']['isActive'];
@@ -548,6 +549,16 @@ type ContractBase = Omit<
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
+                };
+                readonly disabledSources: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
+                  };
+                  readonly many: { readonly elementNullable: false };
                 };
                 readonly firstName: {
                   readonly dataType: 'pg/text';
@@ -786,6 +797,11 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly disabledSources: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
               readonly firstName: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -841,6 +857,7 @@ type ContractBase = Omit<
                 readonly aiPortfolio: { readonly column: 'aiPortfolio' };
                 readonly aiStack: { readonly column: 'aiStack' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly disabledSources: { readonly column: 'disabledSources' };
                 readonly firstName: { readonly column: 'firstName' };
                 readonly id: { readonly column: 'id' };
                 readonly isActive: { readonly column: 'isActive' };

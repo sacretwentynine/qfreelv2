@@ -1,0 +1,119 @@
+[
+  {
+    "id": "column.public.User.disabledSources",
+    "label": "Add column \"disabledSources\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "disabledSources",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"disabledSources\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "disabledSources"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"disabledSources\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"disabledSources\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"disabledSources\" text[] DEFAULT '{}' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"disabledSources\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "disabledSources"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"disabledSources\" on \"User\""
+        }
+      },
+      {
+        "description": "verify column \"disabledSources\" has type \"text[]\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "disabledSources",
+          "text[]"
+        ]
+      },
+      {
+        "description": "verify column \"disabledSources\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "disabledSources",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.User.User_disabledSources_elem_not_null_ff53f210",
+    "label": "Add check constraint \"User_disabledSources_elem_not_null_ff53f210\" on \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "User_disabledSources_elem_not_null_ff53f210",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"User_disabledSources_elem_not_null_ff53f210\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "User_disabledSources_elem_not_null_ff53f210",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"User_disabledSources_elem_not_null_ff53f210\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"User_disabledSources_elem_not_null_ff53f210\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD CONSTRAINT \"User_disabledSources_elem_not_null_ff53f210\" CHECK (array_position(\"disabledSources\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"User_disabledSources_elem_not_null_ff53f210\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "User_disabledSources_elem_not_null_ff53f210",
+          "public",
+          "\"public\".\"User\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

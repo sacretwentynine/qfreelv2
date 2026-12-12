@@ -155,7 +155,10 @@ export const OrderService = {
         );
         if (alreadySent) continue;
 
-        const haystack = `${order.title} ${order.description}`.toLowerCase();
+        if (user.disabledSources.includes(order.source)) continue;
+
+        const haystack =
+          `${order.title} ${order.description} ${order.tags.join(" ")}`.toLowerCase();
         const blockedBy = STOP_WORDS.find((w) => haystack.includes(w));
         if (blockedBy) {
           console.log(`[Filter] Срезан "${blockedBy}": ${order.title}`);

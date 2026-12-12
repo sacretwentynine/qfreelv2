@@ -207,4 +207,33 @@ export function registerMenuHandlers(bot: Bot) {
       "assets/profile.jpg",
     );
   });
+
+  bot.callbackQuery("edit:sources", async (ctx) => {
+    pendingEdit.delete(ctx.from.id);
+    const user = await UserService.syncFromTelegram(ctx.from);
+    if (!user) return;
+
+    await ctx.answerCallbackQuery();
+    await showRichScreen(
+      ctx,
+      userView.renderSourcesMenu(user),
+      "assets/profile.jpg",
+    );
+  });
+
+  bot.callbackQuery(/^source:toggle:([a-z0-9_]+)$/, async (ctx) => {
+    const sourceId = ctx.match[1];
+    const user = await UserService.syncFromTelegram(ctx.from);
+    if (!user) return;
+
+    const updated = await UserService.toggleSource(user.telegramId, sourceId);
+    if (!updated) return;
+
+    await ctx.answerCallbackQuery();
+    await showRichScreen(
+      ctx,
+      userView.renderSourcesMenu(updated),
+      "assets/profile.jpg",
+    );
+  });
 }

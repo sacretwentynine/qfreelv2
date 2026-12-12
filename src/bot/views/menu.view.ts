@@ -1,5 +1,5 @@
 import { icons, tableSpacer } from "../../utils/icons.js";
-
+import { ALL_SOURCES } from "../../config/sources.js";
 export interface UserProfileViewData {
   firstName: string | null;
   isActive: boolean;
@@ -7,6 +7,7 @@ export interface UserProfileViewData {
   aiStack: string | null;
   aiBio: string | null;
   aiPortfolio: string | null;
+  disabledSources: readonly string[];
 }
 
 function escapeHtml(text: string): string {
@@ -25,7 +26,13 @@ export const userView = {
       user.tags.length > 0
         ? user.tags.map(escapeHtml).join(", ")
         : "<i>не выбраны</i>";
-
+    const activeSources = ALL_SOURCES.filter(
+      (s) => !user.disabledSources.includes(s.id),
+    );
+    const sourcesText =
+      activeSources.length > 0
+        ? activeSources.map((s) => s.label).join(", ")
+        : "<i>все выключены</i>";
     return `
       <table>
         <tr><td align="center">${icons.phone} <b>Qfreelance</b></td></tr>
@@ -33,6 +40,7 @@ export const userView = {
         <tr><td>Привет, <b>${escapeHtml(user.firstName ?? "фрилансер")}</b>!</td></tr>
         <tr><td>Рассылка заказов: ${status}</td></tr>
         <tr><td>${icons.price} Теги: ${tagsText}</td></tr>
+        <tr><td>${icons.catalog} Биржи: ${sourcesText}</td></tr>
       </table>
 
       <tg-button-row align="center">
@@ -81,6 +89,10 @@ export const userView = {
       </tg-button-row>
 
       <tg-button-row align="center">
+  <tg-button type="callback_data" data="edit:sources">${icons.catalog} Биржи</tg-button>
+</tg-button-row>
+
+      <tg-button-row align="center">
         <tg-button type="callback_data" data="menu:main">${icons.back} Меню</tg-button>
       </tg-button-row>
     `;
@@ -110,5 +122,33 @@ export const userView = {
         <tg-button type="callback_data" data="menu:profile">${icons.back} Назад</tg-button>
       </tg-button-row>
     `;
+  },
+
+  renderSourcesMenu(user: UserProfileViewData): string {
+    const rows: string[] = [];
+    for (let i = 0; i < ALL_SOURCES.length; i += 2) {
+      const pair = ALL_SOURCES.slice(i, i + 2)
+        .map((s) => {
+          const enabled = !user.disabledSources.includes(s.id);
+          const mark = enabled ? icons.ok : icons.cancel;
+          return `<tg-button type="callback_data" data="source:toggle:${s.id}">${mark} ${s.label}</tg-button>`;
+        })
+        .join("\n");
+      rows.push(`<tg-button-row align="center">${pair}</tg-button-row>`);
+    }
+
+    return `
+    <table>
+      <tr><td align="center">${icons.catalog} <b>Выбор бирж</b></td></tr>
+      ${tableSpacer()}
+      <tr><td>Нажимай на площадки, чтобы включать или выключать их в своей рассылке:</td></tr>
+    </table>
+
+    ${rows.join("\n")}
+
+    <tg-button-row align="center">
+      <tg-button type="callback_data" data="menu:profile">${icons.back} Назад</tg-button>
+    </tg-button-row>
+  `;
   },
 };

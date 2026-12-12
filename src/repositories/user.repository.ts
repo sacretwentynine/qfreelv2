@@ -45,4 +45,8 @@ export const UserRepository = {
   async findActiveUsers() {
     return await orm.User.where({ isActive: true }).all();
   },
+
+  async updateDisabledSources(telegramId: bigint, disabledSources: string[]) {
+    return await orm.User.where({ telegramId }).update({ disabledSources });
+  },
 };

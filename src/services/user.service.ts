@@ -1,4 +1,5 @@
 import { UserRepository } from "../repositories/user.repository.js";
+import { SOURCE_IDS } from "../config/sources.js";
 
 export const UserService = {
   async syncFromTelegram(tgUser: {
@@ -55,5 +56,18 @@ export const UserService = {
     value: string,
   ) {
     return await UserRepository.updateAiProfile(telegramId, { [field]: value });
+  },
+
+  async toggleSource(telegramId: bigint, sourceId: string) {
+    if (!SOURCE_IDS.has(sourceId)) return null;
+    const user = await UserRepository.findByTelegramId(telegramId);
+    if (!user) return null;
+
+    const isDisabled = user.disabledSources.includes(sourceId);
+    const next = isDisabled
+      ? user.disabledSources.filter((s) => s !== sourceId)
+      : [...user.disabledSources, sourceId];
+
+    return UserRepository.updateDisabledSources(telegramId, next);
   },
 };

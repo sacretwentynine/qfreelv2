@@ -13,12 +13,18 @@ const SOURCE_LABELS: Record<string, string> = {
   kwork: "Kwork",
   freelancehunt: "Freelancehunt",
   tg: "Telegram",
+  fl: "FL.ru",
+  freelanceru: "Freelance.ru",
+  freelancekz: "Freelance.kz",
 };
 
 const SOURCE_BANNERS: Record<string, string> = {
   kwork: "assets/kwork.jpg",
   freelancehunt: "assets/freelancehunt.jpg",
   tg: "assets/tg.jpg",
+  fl: "assets/fl.jpg",
+  freelanceru: "assets/freelanceru.jpg",
+  freelancekz: "assets/freelancekz.jpg",
 };
 
 function escapeHtml(text: string): string {
