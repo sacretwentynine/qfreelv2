@@ -60,7 +60,7 @@ export const TG_CHANNELS = [
   "self_ma",
   "freelancechoice",
 ]; // channels for parse
-const BATCH_SIZE = 8;
+const BATCH_SIZE = 5;
 
 async function parseChannel(channel: string): Promise<ParsedOrder[]> {
   try {
