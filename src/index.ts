@@ -34,7 +34,7 @@ bot.start({
     await bot.api
       .setMyCommands([
         { command: "start", description: "Главное меню" },
-        { command: "test", description: "Прислать тестовый заказ" },
+        { command: "test", description: "Заказы без тегов" },
         { command: "add", description: "Добавить теги (/add react, бот)" },
         { command: "del", description: "Удалить теги по номерам (/del 1 2)" },
       ])
