@@ -25,17 +25,17 @@ export const orderView = {
   renderCard(order: OrderCardData): string {
     const sourceLabel = SOURCE_MAP.get(order.source)?.label ?? order.source;
     const budgetRow = order.budget
-      ? `<tr><td>${icons.price} <b>Бюджет:</b> ${escapeHtml(order.budget)}</td></tr>`
-      : "";
+      ? `<tr><td align="center">${icons.price} <b>Бюджет:</b> ${escapeHtml(order.budget)}</td></tr>`
+      : `<tr><td align="center">${icons.price} <b>Бюджет:</b> Не указан</td></tr>`;
 
     return `
       <table>
-        <tr><td align="center">${icons.orders} <b>Новый заказ • ${escapeHtml(sourceLabel)}</b></td></tr>
+        <tr><td align="center">${icons.orders} <b>Новый заказ ${icons.add} ${escapeHtml(sourceLabel)}</b></td></tr>
         ${tableSpacer()}
-        <tr><td><b>${escapeHtml(order.title)}</b></td></tr>
+        <tr><td align="center"><b>${escapeHtml(order.title)}</b></td></tr>
         ${budgetRow}
         ${tableSpacer()}
-        <tr><td>${escapeHtml(order.description)}</td></tr>
+        <tr><td align="center">${escapeHtml(order.description)}</td></tr>
       </table>
 
       <tg-button-row align="center">

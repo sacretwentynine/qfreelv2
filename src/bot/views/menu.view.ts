@@ -1,5 +1,6 @@
 import { icons, tableSpacer } from "../../utils/icons.js";
 import { ALL_SOURCES } from "../../config/sources.js";
+import { TG_CHANNELS } from "../../parsers/tg.parser.js";
 export interface UserProfileViewData {
   firstName: string | null;
   isActive: boolean;
@@ -42,6 +43,7 @@ export const userView = {
         <tr><td>Рассылка заказов: ${status}</td></tr>
         <tr><td>${icons.price} Теги: ${tagsText}</td></tr>
         <tr><td>${icons.catalog} Биржи: ${sourcesText}</td></tr>
+        <tr><td>${icons.catalog} Подключено телеграмм каналов: ${TG_CHANNELS.length}</td></tr>
         <tr><td>Тест-режим (все заказы): ${user.testMode ? `${icons.ok} <b>Вкл</b>` : `${icons.cancel} <b>Выкл</b>`}</td></tr>
       </table>
 
