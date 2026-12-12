@@ -7,6 +7,8 @@ import { orderView } from "../bot/views/order.view.js";
 import { ALL_PARSERS } from "../parsers/index.js";
 
 const STOP_WORDS = [
+  "Переходите в бота ",
+  "легкие подработки",
   "erid",
   "реклама в канале",
   "купить рекламу",
@@ -51,6 +53,9 @@ const STOP_WORDS = [
   "выявить мошенника",
   "ЧитатьБольше",
   "вакансий тут ",
+  "Вам доступны",
+  "Подработка",
+  "✅",
 ];
 
 const failedParsers = new Set<string>();
@@ -91,7 +96,7 @@ async function notifyAdminAboutParsers(
       await api
         .sendMessage(
           env.ADMIN_ID,
-          `⚠️ Парсер <b>${res.name}</b> упал: ${reason}`,
+          `Парсер <b>${res.name}</b> упал: ${reason}`,
           {
             parse_mode: "HTML",
           },
@@ -102,7 +107,7 @@ async function notifyAdminAboutParsers(
       await api
         .sendMessage(
           env.ADMIN_ID,
-          `✅ Парсер <b>${res.name}</b> восстановился (найдено: ${res.orders.length})`,
+          `Парсер <b>${res.name}</b> восстановился (найдено: ${res.orders.length})`,
           { parse_mode: "HTML" },
         )
         .catch(() => {});
@@ -191,7 +196,7 @@ export const OrderService = {
           });
 
           await OrderRepository.markAsSent(user.id, order.id);
-          await new Promise((r) => setTimeout(r, 60));
+          await new Promise((r) => setTimeout(r, 80));
         } catch (error) {
           console.error("Failed to send order:", error);
         }
