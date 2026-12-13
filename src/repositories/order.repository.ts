@@ -5,6 +5,7 @@ export const OrderRepository = {
   async findById(id: number) {
     return await orm.Order.where({ id }).first();
   },
+
   async findExistingUrls(urls: string[]) {
     if (urls.length === 0) return new Set<string>();
     const rows = await orm.Order.where((o) => o.url.in(urls))
@@ -12,9 +13,18 @@ export const OrderRepository = {
       .all();
     return new Set(rows.map((r) => r.url));
   },
+
   async createOrders(orders: ParsedOrder[]) {
     if (orders.length === 0) return [];
     return await orm.Order.createAll(orders);
+  },
+
+  async findSentKeys(orderIds: number[]) {
+    if (orderIds.length === 0) return new Set<string>();
+    const rows = await orm.SentOrder.where((s) => s.orderId.in(orderIds))
+      .select("userId", "orderId")
+      .all();
+    return new Set(rows.map((r) => `${r.userId}:${r.orderId}`));
   },
 
   async wasSentToUser(userId: number, orderId: number) {
@@ -22,6 +32,7 @@ export const OrderRepository = {
     if (!row) return null;
     return Boolean(row);
   },
+
   async markAsSent(userId: number, orderId: number) {
     try {
       return await orm.SentOrder.create({ userId, orderId });
@@ -29,5 +40,14 @@ export const OrderRepository = {
       console.error(error);
       return null;
     }
+  },
+
+  async deactivateUser(userId: number) {
+    await orm.User.where({ id: userId }).update({ isActive: false });
+  },
+
+  async deleteOlderThan(days: number) {
+    const cutoff = new Date(Date.now() - days * 86_400_000);
+    return await orm.Order.where((o) => o.createdAt.lt(cutoff)).deleteAll();
   },
 };

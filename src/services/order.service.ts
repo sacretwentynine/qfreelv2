@@ -1,5 +1,6 @@
+import fs from "node:fs";
 import path from "node:path";
-import { Api, InputFile } from "grammy";
+import { Api, GrammyError, InputFile } from "grammy";
 import { env } from "../config/env.js";
 import { OrderRepository } from "../repositories/order.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
@@ -7,7 +8,7 @@ import { orderView } from "../bot/views/order.view.js";
 import { ALL_PARSERS } from "../parsers/index.js";
 
 const STOP_WORDS = [
-  "Переходите в бота ",
+  "переходите в бота",
   "легкие подработки",
   "erid",
   "реклама в канале",
@@ -50,13 +51,27 @@ const STOP_WORDS = [
   "гибкий график",
   "хочу в команду",
   "зарабатывать от",
-  "ЧитатьБольше",
-  "вакансий тут ",
-  "Вам доступны",
-  "Подработка",
+  "читатьбольше",
+  "вакансий тут",
+  "вам доступны",
+  "подработка",
 ].map((w) => w.toLowerCase().trim());
 
 const failedParsers = new Set<string>();
+const bannerCache = new Map<string, Uint8Array>();
+
+let isRunning = false;
+let lastCleanupAt = 0;
+const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+function getBannerInput(bannerPath: string): InputFile {
+  let bytes = bannerCache.get(bannerPath);
+  if (!bytes) {
+    bytes = fs.readFileSync(path.resolve(process.cwd(), bannerPath));
+    bannerCache.set(bannerPath, bytes);
+  }
+  return new InputFile(bytes, path.basename(bannerPath));
+}
 
 function matchesTag(haystack: string, tag: string): boolean {
   const escaped = tag.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -95,9 +110,7 @@ async function notifyAdminAboutParsers(
         .sendMessage(
           env.ADMIN_ID,
           `Парсер <b>${res.name}</b> упал: ${reason}`,
-          {
-            parse_mode: "HTML",
-          },
+          { parse_mode: "HTML" },
         )
         .catch(() => {});
     } else if (!isBroken && failedParsers.has(res.name)) {
@@ -113,51 +126,98 @@ async function notifyAdminAboutParsers(
   }
 }
 
+async function sendOrderWithRetry(
+  api: Api,
+  chatId: number,
+  html: string,
+  bannerPath: string,
+): Promise<"sent" | "blocked" | "failed"> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await api.raw.sendRichMessage({
+        chat_id: chatId,
+        rich_message: {
+          html: `<img src="tg://photo?id=banner" />\n${html}`,
+          media: [
+            {
+              id: "banner",
+              media: { type: "photo", media: getBannerInput(bannerPath) },
+            },
+          ],
+        },
+      });
+      return "sent";
+    } catch (error) {
+      if (error instanceof GrammyError) {
+        if (error.error_code === 403) {
+          return "blocked";
+        }
+        if (error.error_code === 429 && attempt === 0) {
+          const retryAfter = error.parameters?.retry_after ?? 5;
+          console.warn(`[Telegram] 429 Too Many Requests, ждём ${retryAfter}с`);
+          await new Promise((r) => setTimeout(r, (retryAfter + 1) * 1000));
+          continue;
+        }
+      }
+      console.error("Failed to send order:", error);
+      return "failed";
+    }
+  }
+  return "failed";
+}
+
 export const OrderService = {
   async collectAndBroadcast(api: Api) {
-    const results = await Promise.all(
-      ALL_PARSERS.map((parser) =>
-        runParser(parser.source, () => parser.parse()),
-      ),
-    );
+    if (isRunning) {
+      console.warn("[Parser] Предыдущий цикл ещё идёт, пропускаем запуск.");
+      return;
+    }
 
-    await notifyAdminAboutParsers(api, results);
-
-    const summary = results
-      .map(
-        (r) =>
-          `${r.name}: ${r.orders.length}${r.error ? ` (ERR: ${r.error})` : ""}`,
-      )
-      .join(" | ");
-
-    const allOrders = results.flatMap((r) => r.orders);
-
-    const uniqueOrders = [
-      ...new Map(allOrders.map((o) => [o.url, o])).values(),
-    ];
-
-    const existingUrls = await OrderRepository.findExistingUrls(
-      uniqueOrders.map((o) => o.url),
-    );
-
-    const newOrders = uniqueOrders.filter((o) => !existingUrls.has(o.url));
-    const savedOrders = await OrderRepository.createOrders(newOrders);
-
-    console.log(`[Parser] ${summary} | Новых: ${savedOrders.length}`);
-    if (savedOrders.length === 0) return;
-
-    const users = await UserRepository.findActiveUsers();
-
-    for (const user of users) {
-      for (const order of savedOrders) {
-        const alreadySent = await OrderRepository.wasSentToUser(
-          user.id,
-          order.id,
+    isRunning = true;
+    try {
+      if (Date.now() - lastCleanupAt > CLEANUP_INTERVAL_MS) {
+        lastCleanupAt = Date.now();
+        await OrderRepository.deleteOlderThan(14).catch((err) =>
+          console.error("[Cleanup] Error:", err),
         );
-        if (alreadySent) continue;
+      }
 
-        if (user.disabledSources.includes(order.source)) continue;
+      const results = await Promise.all(
+        ALL_PARSERS.map((parser) =>
+          runParser(parser.source, () => parser.parse()),
+        ),
+      );
 
+      await notifyAdminAboutParsers(api, results);
+
+      const summary = results
+        .map(
+          (r) =>
+            `${r.name}: ${r.orders.length}${r.error ? ` (ERR: ${r.error})` : ""}`,
+        )
+        .join(" | ");
+
+      const allOrders = results.flatMap((r) => r.orders);
+      const uniqueOrders = [
+        ...new Map(allOrders.map((o) => [o.url, o])).values(),
+      ];
+
+      const existingUrls = await OrderRepository.findExistingUrls(
+        uniqueOrders.map((o) => o.url),
+      );
+
+      const newOrders = uniqueOrders.filter((o) => !existingUrls.has(o.url));
+      const savedOrders = await OrderRepository.createOrders(newOrders);
+
+      console.log(`[Parser] ${summary} | Новых: ${savedOrders.length}`);
+      if (savedOrders.length === 0) return;
+
+      // Фильтруем стоп-слова один раз на заказ, до цикла по юзерам
+      const eligibleOrders: {
+        order: (typeof savedOrders)[number];
+        haystack: string;
+      }[] = [];
+      for (const order of savedOrders) {
         const haystack =
           `${order.title} ${order.description} ${order.tags.join(" ")}`.toLowerCase();
         const blockedBy = STOP_WORDS.find((w) => haystack.includes(w));
@@ -165,40 +225,50 @@ export const OrderService = {
           console.log(`[Filter] Срезан "${blockedBy}": ${order.title}`);
           continue;
         }
+        eligibleOrders.push({ order, haystack });
+      }
 
-        if (!user.testMode) {
-          const matched = user.tags.some((t) => matchesTag(haystack, t));
-          if (!matched) continue;
-        }
+      if (eligibleOrders.length === 0) return;
 
-        try {
-          await api.raw.sendRichMessage({
-            chat_id: Number(user.telegramId),
-            rich_message: {
-              html: `<img src="tg://photo?id=banner" />\n${orderView.renderCard(order)}`,
-              media: [
-                {
-                  id: "banner",
-                  media: {
-                    type: "photo",
-                    media: new InputFile(
-                      path.resolve(
-                        process.cwd(),
-                        orderView.getBanner(order.source),
-                      ),
-                    ),
-                  },
-                },
-              ],
-            },
-          });
+      const [users, sentKeys] = await Promise.all([
+        UserRepository.findActiveUsers(),
+        OrderRepository.findSentKeys(eligibleOrders.map((e) => e.order.id)),
+      ]);
 
-          await OrderRepository.markAsSent(user.id, order.id);
-          await new Promise((r) => setTimeout(r, 80));
-        } catch (error) {
-          console.error("Failed to send order:", error);
+      for (const user of users) {
+        for (const { order, haystack } of eligibleOrders) {
+          if (user.disabledSources.includes(order.source)) continue;
+          if (sentKeys.has(`${user.id}:${order.id}`)) continue;
+
+          if (!user.testMode) {
+            const matched = user.tags.some((t) => matchesTag(haystack, t));
+            if (!matched) continue;
+          }
+
+          const status = await sendOrderWithRetry(
+            api,
+            Number(user.telegramId),
+            orderView.renderCard(order),
+            orderView.getBanner(order.source),
+          );
+
+          if (status === "blocked") {
+            console.log(
+              `[Broadcast] Юзер ${user.telegramId} заблокировал бота — выключаем`,
+            );
+            await OrderRepository.deactivateUser(user.id).catch(() => {});
+            break;
+          }
+
+          if (status === "sent") {
+            sentKeys.add(`${user.id}:${order.id}`);
+            await OrderRepository.markAsSent(user.id, order.id);
+            await new Promise((r) => setTimeout(r, 80));
+          }
         }
       }
+    } finally {
+      isRunning = false;
     }
   },
 };
