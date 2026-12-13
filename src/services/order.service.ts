@@ -54,7 +54,7 @@ const STOP_WORDS = [
   "вакансий тут ",
   "Вам доступны",
   "Подработка",
-];
+].map((w) => w.toLowerCase().trim());
 
 const failedParsers = new Set<string>();
 

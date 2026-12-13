@@ -57,6 +57,7 @@ export const AiService = {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
         const res = await fetch(url, {
           method: "POST",
+          signal: AbortSignal.timeout(20_000),
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],

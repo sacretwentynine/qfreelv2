@@ -9,6 +9,12 @@ export function registerMenuHandlers(bot: Bot) {
   const pendingEdit = new Map<number, EditableField>();
   const lastMenuMessageId = new Map<number, number>();
 
+  function rememberMenu(ctx: Context) {
+    if (ctx.from && ctx.callbackQuery?.message?.message_id) {
+      lastMenuMessageId.set(ctx.from.id, ctx.callbackQuery.message.message_id);
+    }
+  }
+
   async function updateMenuScreen(
     ctx: Context,
     userId: number,
@@ -17,7 +23,14 @@ export function registerMenuHandlers(bot: Bot) {
   ) {
     const msgId = lastMenuMessageId.get(userId);
     if (msgId && ctx.chat) {
-      await editRichById(ctx, ctx.chat.id, msgId, html, banner);
+      const updatedId = await editRichById(
+        ctx,
+        ctx.chat.id,
+        msgId,
+        html,
+        banner,
+      );
+      if (updatedId) lastMenuMessageId.set(userId, updatedId);
     } else {
       const newId = await showRichScreen(ctx, html, banner);
       if (newId) lastMenuMessageId.set(userId, newId);
@@ -96,35 +109,38 @@ export function registerMenuHandlers(bot: Bot) {
 
   bot.callbackQuery("menu:main", async (ctx) => {
     pendingEdit.delete(ctx.from.id);
-    if (ctx.callbackQuery.message?.message_id) {
-      lastMenuMessageId.set(ctx.from.id, ctx.callbackQuery.message.message_id);
-    }
+    rememberMenu(ctx);
 
     const user = await UserService.syncFromTelegram(ctx.from);
     if (!user) return;
 
     await ctx.answerCallbackQuery();
-    await showRichScreen(ctx, userView.renderMainMenu(user), "assets/main.jpg");
+    const id = await showRichScreen(
+      ctx,
+      userView.renderMainMenu(user),
+      "assets/main.jpg",
+    );
+    if (id) lastMenuMessageId.set(ctx.from.id, id);
   });
 
   bot.callbackQuery("menu:profile", async (ctx) => {
     pendingEdit.delete(ctx.from.id);
-    if (ctx.callbackQuery.message?.message_id) {
-      lastMenuMessageId.set(ctx.from.id, ctx.callbackQuery.message.message_id);
-    }
+    rememberMenu(ctx);
 
     const user = await UserService.syncFromTelegram(ctx.from);
     if (!user) return;
 
     await ctx.answerCallbackQuery();
-    await showRichScreen(
+    const id = await showRichScreen(
       ctx,
       userView.renderProfileSetting(user),
       "assets/profile.jpg",
     );
+    if (id) lastMenuMessageId.set(ctx.from.id, id);
   });
 
   bot.callbackQuery("menu:toggle_active", async (ctx) => {
+    rememberMenu(ctx);
     const user = await UserService.syncFromTelegram(ctx.from);
     if (!user) return;
 
@@ -132,36 +148,34 @@ export function registerMenuHandlers(bot: Bot) {
     if (!updatedUser) return;
 
     await ctx.answerCallbackQuery("Успешно");
-    await showRichScreen(
+    const id = await showRichScreen(
       ctx,
       userView.renderMainMenu(updatedUser),
       "assets/main.jpg",
     );
+    if (id) lastMenuMessageId.set(ctx.from.id, id);
   });
 
   bot.callbackQuery("edit:tags", async (ctx) => {
     pendingEdit.delete(ctx.from.id);
-    if (ctx.callbackQuery.message?.message_id) {
-      lastMenuMessageId.set(ctx.from.id, ctx.callbackQuery.message.message_id);
-    }
+    rememberMenu(ctx);
 
     const user = await UserService.syncFromTelegram(ctx.from);
     if (!user) return;
 
     await ctx.answerCallbackQuery();
-    await showRichScreen(
+    const id = await showRichScreen(
       ctx,
       userView.renderTagsMenu(user),
       "assets/profile.jpg",
     );
+    if (id) lastMenuMessageId.set(ctx.from.id, id);
   });
 
   bot.callbackQuery(/^edit:(aiStack|aiBio|aiPortfolio)$/, async (ctx) => {
     const field = ctx.match[1] as EditableField;
     pendingEdit.set(ctx.from.id, field);
-    if (ctx.callbackQuery.message?.message_id) {
-      lastMenuMessageId.set(ctx.from.id, ctx.callbackQuery.message.message_id);
-    }
+    rememberMenu(ctx);
 
     const prompts: Record<EditableField, string> = {
       aiStack:
@@ -178,7 +192,8 @@ export function registerMenuHandlers(bot: Bot) {
     `;
 
     await ctx.answerCallbackQuery();
-    await showRichScreen(ctx, html, "assets/profile.jpg");
+    const id = await showRichScreen(ctx, html, "assets/profile.jpg");
+    if (id) lastMenuMessageId.set(ctx.from.id, id);
   });
 
   bot.on("message:text", async (ctx) => {
@@ -210,18 +225,22 @@ export function registerMenuHandlers(bot: Bot) {
 
   bot.callbackQuery("edit:sources", async (ctx) => {
     pendingEdit.delete(ctx.from.id);
+    rememberMenu(ctx);
+
     const user = await UserService.syncFromTelegram(ctx.from);
     if (!user) return;
 
     await ctx.answerCallbackQuery();
-    await showRichScreen(
+    const id = await showRichScreen(
       ctx,
       userView.renderSourcesMenu(user),
       "assets/profile.jpg",
     );
+    if (id) lastMenuMessageId.set(ctx.from.id, id);
   });
 
   bot.callbackQuery(/^source:toggle:([a-z0-9_]+)$/, async (ctx) => {
+    rememberMenu(ctx);
     const sourceId = ctx.match[1];
     const user = await UserService.syncFromTelegram(ctx.from);
     if (!user) return;
@@ -230,14 +249,16 @@ export function registerMenuHandlers(bot: Bot) {
     if (!updated) return;
 
     await ctx.answerCallbackQuery();
-    await showRichScreen(
+    const id = await showRichScreen(
       ctx,
       userView.renderSourcesMenu(updated),
       "assets/profile.jpg",
     );
+    if (id) lastMenuMessageId.set(ctx.from.id, id);
   });
 
   bot.callbackQuery("menu:toggle_test", async (ctx) => {
+    rememberMenu(ctx);
     const user = await UserService.syncFromTelegram(ctx.from);
     if (!user) return;
 
@@ -247,11 +268,12 @@ export function registerMenuHandlers(bot: Bot) {
     await ctx.answerCallbackQuery(
       updated.testMode ? "Тест-режим включён" : "Тест-режим выключен",
     );
-    await showRichScreen(
+    const id = await showRichScreen(
       ctx,
       userView.renderProfileSetting(updated),
       "assets/profile.jpg",
     );
+    if (id) lastMenuMessageId.set(ctx.from.id, id);
   });
 
   bot.command("test", async (ctx) => {

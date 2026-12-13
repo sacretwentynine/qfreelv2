@@ -15,6 +15,10 @@ function buildRichMessage(html: string, banner?: string): InputRichMessage {
   };
 }
 
+function isNotModifiedError(error: unknown): boolean {
+  return String(error).toLowerCase().includes("message is not modified");
+}
+
 export async function showRichScreen(
   ctx: Context,
   html: string,
@@ -31,13 +35,17 @@ export async function showRichScreen(
       });
       return ctx.callbackQuery.message.message_id;
     } catch (error) {
-      console.error(error);
-      return undefined;
+      if (isNotModifiedError(error)) {
+        return ctx.callbackQuery.message.message_id;
+      }
+      console.error("showRichScreen edit failed, sending new:", error);
+      const sent = await ctx.replyWithRichMessage(richMessage);
+      return sent.message_id;
     }
-  } else {
-    const sent = await ctx.replyWithRichMessage(richMessage);
-    return sent.message_id;
   }
+
+  const sent = await ctx.replyWithRichMessage(richMessage);
+  return sent.message_id;
 }
 
 export async function editRichById(
@@ -46,14 +54,19 @@ export async function editRichById(
   messageId: number,
   html: string,
   banner?: string,
-) {
+): Promise<number | undefined> {
+  const richMessage = buildRichMessage(html, banner);
   try {
     await ctx.api.raw.editMessageText({
       chat_id: chatId,
       message_id: messageId,
-      rich_message: buildRichMessage(html, banner),
+      rich_message: richMessage,
     });
+    return messageId;
   } catch (error) {
-    console.error(error);
+    if (isNotModifiedError(error)) return messageId;
+    console.error("editRichById failed, sending new:", error);
+    const sent = await ctx.replyWithRichMessage(richMessage);
+    return sent.message_id;
   }
 }

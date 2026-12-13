@@ -1,4 +1,6 @@
+import { load } from "cheerio";
 import { OrderParser, ParsedOrder } from "./types.js";
+import { safeDate } from "../utils/date.js";
 
 export const kworkParser: OrderParser = {
   source: "kwork",
@@ -24,12 +26,16 @@ export const kworkParser: OrderParser = {
         externalId: String(w.id),
         url: `https://kwork.ru/projects/${w.id}/view`,
         title: String(w.name ?? "").trim(),
-        description: String(w.description ?? "")
+        description: load(String(w.description ?? ""))
+          .text()
+          .replace(/\s+/g, " ")
           .trim()
           .slice(0, 600),
         budget: w.priceLimit ? `${w.priceLimit} ₽` : null,
         tags: [],
-        publishedAt: w.date_create ? new Date(w.date_create) : null,
+        publishedAt: w.date_create
+          ? safeDate(`${String(w.date_create).replace(" ", "T")}+03:00`)
+          : null,
       }))
       .filter((o: ParsedOrder) => o.title && o.externalId);
   },

@@ -11,7 +11,8 @@ const bot = new Bot(env.BOT_TOKEN);
 bot.use(subscriptionMiddleware);
 registerMenuHandlers(bot);
 registerOrderHandlers(bot);
-cron.schedule("*/10 * * * *", () => {
+
+const cronTask = cron.schedule("*/10 * * * *", () => {
   OrderService.collectAndBroadcast(bot.api).catch((err) => {
     console.error("Cron parse error:", err);
   });
@@ -20,7 +21,7 @@ cron.schedule("*/10 * * * *", () => {
 bot.catch((err) => console.error("Bot error:", err));
 
 const port = Number(process.env.PORT) || 3000;
-http
+const server = http
   .createServer((_req, res) => {
     res.writeHead(200, { "Content-Type": "text/plain" });
     res.end("OK");
@@ -28,6 +29,20 @@ http
   .listen(port, "0.0.0.0", () => {
     console.log(`Healthcheck server listening on port ${port}`);
   });
+
+async function shutdown(signal: string) {
+  console.log(`Received ${signal}, shutting down...`);
+  cronTask.stop();
+  await bot.stop();
+  server.close(() => {
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+
+process.once("SIGINT", () => void shutdown("SIGINT"));
+process.once("SIGTERM", () => void shutdown("SIGTERM"));
+
 bot.start({
   onStart: async () => {
     console.log("🤖 Bot started!");

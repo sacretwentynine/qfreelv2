@@ -1,6 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 import { OrderParser, ParsedOrder } from "./types.js";
 import { load } from "cheerio";
+import { safeDate } from "../utils/date.js";
 
 export const flParser: OrderParser = {
   source: "fl",
@@ -30,7 +31,7 @@ export const flParser: OrderParser = {
           .slice(0, 600),
         budget: null,
         tags: [],
-        publishedAt: item.pubDate ? new Date(item.pubDate) : null,
+        publishedAt: safeDate(item.pubDate),
       }))
       .filter((o) => Boolean(o.url && o.title));
   },

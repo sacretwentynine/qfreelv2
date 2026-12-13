@@ -18,7 +18,8 @@ function escapeHtml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 
 export const orderView = {
@@ -39,7 +40,7 @@ export const orderView = {
       </table>
 
       <tg-button-row align="center">
-        <tg-button type="url" url="${order.url}">${icons.file} Открыть заказ</tg-button>
+    <tg-button type="url" url="${escapeHtml(order.url)}">${icons.file} Открыть заказ</tg-button>
       </tg-button-row>
 
       <tg-button-row align="center">
