@@ -27,12 +27,6 @@ export const OrderRepository = {
     return new Set(rows.map((r) => `${r.userId}:${r.orderId}`));
   },
 
-  async wasSentToUser(userId: number, orderId: number) {
-    const row = await orm.SentOrder.where({ userId, orderId }).first();
-    if (!row) return null;
-    return Boolean(row);
-  },
-
   async markAsSent(userId: number, orderId: number) {
     try {
       return await orm.SentOrder.create({ userId, orderId });

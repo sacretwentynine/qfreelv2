@@ -1,5 +1,6 @@
 import { load } from "cheerio";
 import { OrderParser, ParsedOrder } from "./types.js";
+import { safeDate } from "../utils/date.js";
 
 export const TG_CHANNELS = [
   // Общий фриланс и удалёнка
@@ -92,7 +93,7 @@ async function parseChannel(channel: string): Promise<ParsedOrder[]> {
         description: text.slice(0, 600),
         budget: null,
         tags: [],
-        publishedAt: dateStr ? new Date(dateStr) : null,
+        publishedAt: safeDate(dateStr),
       });
     });
 

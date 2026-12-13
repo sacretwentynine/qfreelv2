@@ -26,8 +26,11 @@ export async function subscriptionMiddleware(ctx: Context, next: NextFunction) {
 
     subCache.set(userId, Date.now() + SUB_CACHE_TTL_MS);
     const user = await UserService.syncFromTelegram(ctx.from);
-    if (!user) return;
-    await ctx.answerCallbackQuery("Подписка подтверждена!");
+    if (!user) {
+      await ctx.answerCallbackQuery().catch(() => {});
+      return;
+    }
+    await ctx.answerCallbackQuery("Подписка подтверждена!").catch(() => {});
     await showRichScreen(ctx, userView.renderMainMenu(user), "assets/main.jpg");
     return;
   }

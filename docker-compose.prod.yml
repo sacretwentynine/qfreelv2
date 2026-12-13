@@ -1,17 +1,16 @@
 services:
   postgres:
     image: postgres:16-alpine
+    container_name: order_parser_db
+    restart: unless-stopped
     environment:
       POSTGRES_USER: "${POSTGRES_USER:-postgres}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
       POSTGRES_DB: "${POSTGRES_DB:-qfreelance}"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
-volumes:
-  postgres_data:
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bot_user -d order_parser"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -26,4 +25,7 @@ volumes:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql://bot_user:bot_password@postgres:5432/order_parser
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-qfreelance}"
+
+volumes:
+  postgres_data:

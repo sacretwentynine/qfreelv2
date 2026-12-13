@@ -6,6 +6,7 @@ import { OrderRepository } from "../repositories/order.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import { orderView } from "../bot/views/order.view.js";
 import { ALL_PARSERS } from "../parsers/index.js";
+import { escapeHtml } from "../utils/html.js";
 
 const STOP_WORDS = [
   "переходите в бота",
@@ -109,7 +110,7 @@ async function notifyAdminAboutParsers(
       await api
         .sendMessage(
           env.ADMIN_ID,
-          `Парсер <b>${res.name}</b> упал: ${reason}`,
+          `Парсер <b>${escapeHtml(res.name)}</b> упал: ${escapeHtml(reason)}`,
           { parse_mode: "HTML" },
         )
         .catch(() => {});
@@ -118,7 +119,7 @@ async function notifyAdminAboutParsers(
       await api
         .sendMessage(
           env.ADMIN_ID,
-          `Парсер <b>${res.name}</b> восстановился (найдено: ${res.orders.length})`,
+          `Парсер <b>${escapeHtml(res.name)}</b> восстановился (найдено: ${res.orders.length})`,
           { parse_mode: "HTML" },
         )
         .catch(() => {});
