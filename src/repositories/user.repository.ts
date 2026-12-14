@@ -14,7 +14,7 @@ export const UserRepository = {
         telegramId: data.telegramId,
         username: data.username ?? null,
         firstName: data.firstName ?? null,
-        tags: ["tg_bots"],
+        tags: ["бот", "telegram", "сайт"],
       },
       update: {
         username: data.username ?? null,
@@ -36,9 +36,11 @@ export const UserRepository = {
     data: { aiStack?: string; aiBio?: string; aiPortfolio?: string },
   ) {
     return await orm.User.where({ telegramId }).update({
-      aiStack: data.aiStack,
-      aiBio: data.aiBio,
-      aiPortfolio: data.aiPortfolio,
+      ...(data.aiStack !== undefined ? { aiStack: data.aiStack } : {}),
+      ...(data.aiBio !== undefined ? { aiBio: data.aiBio } : {}),
+      ...(data.aiPortfolio !== undefined
+        ? { aiPortfolio: data.aiPortfolio }
+        : {}),
     });
   },
 

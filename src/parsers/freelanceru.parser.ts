@@ -1,5 +1,5 @@
 import { load } from "cheerio";
-import { OrderParser, ParsedOrder } from "./types.js";
+import type { OrderParser, ParsedOrder } from "./types.js";
 import { safeDate } from "../utils/date.js";
 
 function parseRuDate(str?: string): Date | null {

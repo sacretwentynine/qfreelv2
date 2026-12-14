@@ -1,6 +1,8 @@
 import { load } from "cheerio";
-import { OrderParser, ParsedOrder } from "./types.js";
+import type { OrderParser, ParsedOrder } from "./types.js";
 import { safeDate } from "../utils/date.js";
+import { htmlToText } from "../utils/html.js";
+import { logger } from "../utils/logger.js";
 
 export const TG_CHANNELS = [
   // Общий фриланс и удалёнка
@@ -63,7 +65,9 @@ export const TG_CHANNELS = [
 ]; // channels for parse
 const BATCH_SIZE = 5;
 
-async function parseChannel(channel: string): Promise<ParsedOrder[]> {
+async function parseChannel(
+  channel: string,
+): Promise<{ orders: ParsedOrder[]; failed: boolean }> {
   try {
     const res = await fetch(`https://t.me/s/${channel}`, {
       headers: { "User-Agent": "Mozilla/5.0" },
@@ -77,30 +81,34 @@ async function parseChannel(channel: string): Promise<ParsedOrder[]> {
 
     $(".tgme_widget_message").each((_, el) => {
       const url = $(el).find(".tgme_widget_message_date").attr("href")?.trim();
-      const text = $(el).find(".tgme_widget_message_text").text().trim();
+      const rawHtml = $(el).find(".tgme_widget_message_text").html() ?? "";
+      const text = htmlToText(rawHtml);
       if (!url || !text) return;
 
       const externalId = $(el).attr("data-post") ?? url;
       const dateStr = $(el)
         .find(".tgme_widget_message_date time")
         .attr("datetime");
+      const firstLine = text.split("\n")[0] ?? text;
 
       channelOrders.push({
         source: "tg",
         externalId,
         url,
-        title: text.split("\n")[0].slice(0, 100),
-        description: text.slice(0, 600),
+        title: firstLine.slice(0, 100),
+        description: text.slice(0, 1500),
         budget: null,
         tags: [],
         publishedAt: safeDate(dateStr),
       });
     });
 
-    return channelOrders;
+    return { orders: channelOrders, failed: false };
   } catch (error) {
-    console.error(`TG parser error (${channel}):`, error);
-    return [];
+    logger.warn(`TG parser error (${channel})`, {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return { orders: [], failed: true };
   }
 }
 
@@ -108,11 +116,26 @@ export const tgParser: OrderParser = {
   source: "tg",
   async parse() {
     const orders: ParsedOrder[] = [];
+    let failedCount = 0;
 
     for (let i = 0; i < TG_CHANNELS.length; i += BATCH_SIZE) {
       const batch = TG_CHANNELS.slice(i, i + BATCH_SIZE);
       const results = await Promise.all(batch.map(parseChannel));
-      orders.push(...results.flat());
+      for (const r of results) {
+        if (r.failed) failedCount++;
+        orders.push(...r.orders);
+      }
+    }
+
+    if (failedCount > 0) {
+      logger.warn("TG parser partial failures", {
+        failedCount,
+        totalChannels: TG_CHANNELS.length,
+        collected: orders.length,
+      });
+    }
+    if (failedCount === TG_CHANNELS.length) {
+      throw new Error(`Все ${TG_CHANNELS.length} TG-каналов недоступны`);
     }
 
     return orders;

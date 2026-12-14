@@ -1,5 +1,9 @@
-import { ParsedOrder } from "../parsers/types.js";
+import type { ParsedOrder } from "../parsers/types.js";
 import { orm } from "../prisma/db.js";
+
+export type OrderInsertInput = Omit<ParsedOrder, "source"> & {
+  source: ParsedOrder["source"] | "tg_skip";
+};
 
 export const OrderRepository = {
   async findById(id: number) {
@@ -14,9 +18,17 @@ export const OrderRepository = {
     return new Set(rows.map((r) => r.url));
   },
 
-  async createOrders(orders: ParsedOrder[]) {
+  async createOrders(orders: OrderInsertInput[]) {
     if (orders.length === 0) return [];
     return await orm.Order.createAll(orders);
+  },
+
+  async findRecentOrders(hoursBack: number) {
+    const cutoff = new Date(Date.now() - hoursBack * 60 * 60 * 1000);
+    return await orm.Order.where((o) => o.createdAt.gte(cutoff))
+      .where((o) => o.source.neq("tg_skip"))
+      .orderBy((o) => o.createdAt.desc())
+      .all();
   },
 
   async findSentKeys(orderIds: number[]) {
@@ -25,6 +37,15 @@ export const OrderRepository = {
       .select("userId", "orderId")
       .all();
     return new Set(rows.map((r) => `${r.userId}:${r.orderId}`));
+  },
+
+  async findSentOrderIdsForUser(userId: number, orderIds: number[]) {
+    if (orderIds.length === 0) return new Set<number>();
+    const rows = await orm.SentOrder.where({ userId })
+      .where((s) => s.orderId.in(orderIds))
+      .select("orderId")
+      .all();
+    return new Set(rows.map((r) => r.orderId));
   },
 
   async markAsSent(userId: number, orderId: number) {

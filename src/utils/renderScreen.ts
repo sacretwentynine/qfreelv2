@@ -1,17 +1,14 @@
-import path from "node:path";
-import { InputFile, type Context } from "grammy";
+import type { Context } from "grammy";
 import type { InputRichMessage } from "grammy/types";
+import { cacheBannerFileId, getBannerMedia } from "./banner.js";
+import { logger } from "./logger.js";
 
 function buildRichMessage(html: string, banner?: string): InputRichMessage {
   if (!banner) return { html };
 
-  const media = banner.startsWith("http")
-    ? banner
-    : new InputFile(path.resolve(process.cwd(), banner));
-
   return {
     html: `<img src="tg://photo?id=banner" />\n${html}`,
-    media: [{ id: "banner", media: { type: "photo", media } }],
+    media: [{ id: "banner", media: { type: "photo", media: getBannerMedia(banner) } }],
   };
 }
 
@@ -38,13 +35,17 @@ export async function showRichScreen(
       if (isNotModifiedError(error)) {
         return ctx.callbackQuery.message.message_id;
       }
-      console.error("showRichScreen edit failed, sending new:", error);
+      logger.warn("showRichScreen edit failed, sending new", {
+        error: String(error),
+      });
       const sent = await ctx.replyWithRichMessage(richMessage);
+      if (banner) cacheBannerFileId(banner, sent);
       return sent.message_id;
     }
   }
 
   const sent = await ctx.replyWithRichMessage(richMessage);
+  if (banner) cacheBannerFileId(banner, sent);
   return sent.message_id;
 }
 
@@ -65,8 +66,9 @@ export async function editRichById(
     return messageId;
   } catch (error) {
     if (isNotModifiedError(error)) return messageId;
-    console.error("editRichById failed, sending new:", error);
+    logger.warn("editRichById failed, sending new", { error: String(error) });
     const sent = await ctx.replyWithRichMessage(richMessage);
+    if (banner) cacheBannerFileId(banner, sent);
     return sent.message_id;
   }
 }

@@ -1,4 +1,4 @@
-import { OrderParser } from "./types.js";
+import type { OrderParser } from "./types.js";
 import { freelancehuntParser } from "./freelancehunt.parser.js";
 import { tgParser } from "./tg.parser.js";
 import { kworkParser } from "./kwork.parser.js";
