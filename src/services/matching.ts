@@ -1,4 +1,4 @@
-const BOUNDARY_STOP_WORDS = ["erid", "18+"];
+const BOUNDARY_STOP_WORDS = ["erid"];
 
 const PHRASE_STOP_WORDS = [
   "переходите в бота",
@@ -16,6 +16,8 @@ const PHRASE_STOP_WORDS = [
   "https://telegram.me/",
   "запустить этот бот",
   "запускают этого бота",
+  "запускает этого бота",
+  "запусти бот",
   "ищи клиентов",
   "лидоскоп",
   "давайте знакомиться",
@@ -24,13 +26,33 @@ const PHRASE_STOP_WORDS = [
   "помогаю предпринимателям",
   "запустить обучение",
   "пройти инструктаж",
+  "пошаговой инструкц",
+  "высшее образование",
+  "высшего образован",
+  "ничего программировать не нужно",
+  "не грузить мозги",
+  "на окладе",
+  "офисным окладом",
+  "любимую работу",
+  "любимую» работу",
+  "проверяет наставник",
+  "ученики работают",
+  "мои ученики",
+  "в первый месяц",
+  "средняя зарплата",
+  "за короткий опрос",
+  "пройди один опрос",
+  "доступ к другим опросам",
+  "забери заработок",
+  "выводи на карту",
+  "опрос в день",
   "ищу работу",
   "хочешь работать",
-  "гибкий график",
   "хочу в команду",
   "зарабатывать от",
+  "зарабатывают 40",
+  "рублей в месяц",
   "читатьбольше",
-  "вакансий тут",
   "вам доступны",
 ].map((w) => normalizeText(w.trim()));
 
@@ -45,11 +67,27 @@ const TOKEN_SYNONYMS: Record<string, readonly string[]> = {
   чатбот: ["чатбот", "чат-бот", "бот", "bot"],
   сайт: ["сайт", "лендинг", "landing", "веб-сайт", "вебсайт"],
   лендинг: ["лендинг", "landing", "сайт"],
-  дизайн: ["дизайн", "figma", "фигма", "ui/ux", "ux/ui", "инфографик", "карточк"],
+  дизайн: [
+    "дизайн",
+    "figma",
+    "фигма",
+    "ui/ux",
+    "ux/ui",
+    "инфографик",
+    "карточк",
+  ],
   figma: ["figma", "фигма", "дизайн"],
   фигма: ["figma", "фигма", "дизайн"],
   видео: ["видео", "монтаж", "видеомонтаж", "reels", "рилс", "shorts", "шортс"],
-  монтаж: ["монтаж", "видеомонтаж", "reels", "рилс", "shorts", "шортс", "видео"],
+  монтаж: [
+    "монтаж",
+    "видеомонтаж",
+    "reels",
+    "рилс",
+    "shorts",
+    "шортс",
+    "видео",
+  ],
   видеомонтаж: ["видеомонтаж", "монтаж", "reels", "рилс", "shorts", "шортс"],
   smm: ["smm", "смм", "таргет", "продвижен"],
   смм: ["smm", "смм", "таргет", "продвижен"],
@@ -105,7 +143,10 @@ function stemRussianToken(token: string): string {
   if (token.length < 5 || !/[а-я]/.test(token)) {
     return token;
   }
-  return token.replace(/(ами|ями|ого|его|ому|ему|ыми|ими|ов|ев|ей|ой|ом|ем|ах|ях|ий|ая|ое|ые|ых|их|ть|а|я|у|ю|е|ы|и|о)$/, "");
+  return token.replace(
+    /(ами|ями|ого|его|ому|ему|ыми|ими|ов|ев|ей|ой|ом|ем|ах|ях|ий|ая|ое|ые|ых|их|ть|а|я|у|ю|е|ы|и|о)$/,
+    "",
+  );
 }
 
 function expandTokenVariants(token: string): string[] {
@@ -134,7 +175,10 @@ export function findStopWord(normalizedHaystack: string): string | null {
   return null;
 }
 
-export function matchesTag(normalizedHaystack: string, rawTag: string): boolean {
+export function matchesTag(
+  normalizedHaystack: string,
+  rawTag: string,
+): boolean {
   const normalized = normalizeText(rawTag.trim());
   if (!normalized) return false;
 
@@ -144,7 +188,9 @@ export function matchesTag(normalizedHaystack: string, rawTag: string): boolean 
 
   return tokens.every((token) => {
     const variants = expandTokenVariants(token);
-    return variants.some((variant) => getPrefixRegex(variant).test(normalizedHaystack));
+    return variants.some((variant) =>
+      getPrefixRegex(variant).test(normalizedHaystack),
+    );
   });
 }
 
