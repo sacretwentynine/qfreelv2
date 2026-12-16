@@ -33,7 +33,6 @@ export const OrderRepository = {
       return null;
     }
   },
-
   async deleteOldOrders(days = 3): Promise<number> {
     const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
@@ -44,9 +43,7 @@ export const OrderRepository = {
     if (oldOrders.length === 0) return 0;
 
     const oldIds = oldOrders.map((o) => o.id);
-
-    await orm.SentOrder.where((s) => s.orderId.in(oldIds)).delete();
-    await orm.Order.where((o) => o.id.in(oldIds)).delete();
+    await orm.Order.where((o) => o.id.in(oldIds)).deleteAll();
 
     return oldIds.length;
   },

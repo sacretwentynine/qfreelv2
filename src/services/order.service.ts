@@ -54,9 +54,10 @@ const STOP_WORDS = [
 ].map((w) => w.toLowerCase());
 
 const failedParsers = new Set<string>();
-
 function matchesTag(haystack: string, tag: string): boolean {
-  return haystack.includes(tag.trim().toLowerCase());
+  const escaped = tag.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!escaped) return false;
+  return new RegExp(`(^|[^a-zа-яё0-9])${escaped}`, "i").test(haystack);
 }
 
 async function runParser<T>(
@@ -214,7 +215,11 @@ export const OrderService = {
         const aiOrder =
           order.source === "tg" ? aiResultsMap.get(order.id) : undefined;
 
-        if (order.source === "tg" && (!aiOrder || !aiOrder.isRelevant)) {
+        if (
+          !user.testMode &&
+          order.source === "tg" &&
+          (!aiOrder || !aiOrder.isRelevant)
+        ) {
           continue;
         }
 
@@ -254,7 +259,7 @@ export const OrderService = {
           });
 
           await OrderRepository.markAsSent(user.id, order.id);
-          await new Promise((r) => setTimeout(r, 300));
+          await new Promise((r) => setTimeout(r, 60));
         } catch (error) {
           console.error("Failed to send order:", error);
         }

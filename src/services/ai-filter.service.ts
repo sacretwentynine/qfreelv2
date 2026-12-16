@@ -196,13 +196,13 @@ export const AiFilterService = {
     const allResults: FilterOrderResult[] = [];
 
     for (let i = 0; i < batches.length; i++) {
-      const batchResults = await processBatch(user, batches[i]);
-      allResults.push(...batchResults);
-
-      // Небольшая пауза между батчами, чтобы не ловить 429 RPM
-      if (i < batches.length - 1) {
-        await sleep(1000);
+      try {
+        const batchResults = await processBatch(user, batches[i]);
+        allResults.push(...batchResults);
+      } catch (err) {
+        console.error(`[AI] Батч ${i + 1}/${batches.length} пропущен:`, err);
       }
+      if (i < batches.length - 1) await sleep(1000);
     }
 
     return { results: allResults };
