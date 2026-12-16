@@ -1,159 +1,137 @@
-import { ALL_PARSERS } from "../parsers/index.js";
-import type { ParsedOrder } from "../parsers/types.js";
-import {
-  OrderRepository,
-  type OrderInsertInput,
-} from "../repositories/order.repository.js";
+import path from "node:path";
+import { Api, InputFile } from "grammy";
+import { env } from "../config/env.js";
+import { OrderRepository } from "../repositories/order.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
-import { logger } from "../utils/logger.js";
-import { AiService } from "./ai.service.js";
-import { findStopWord, matchesAnyTag, normalizeText } from "./matching.js";
+import { orderView } from "../bot/views/order.view.js";
+import { ALL_PARSERS } from "../parsers/index.js";
 
-const AI_BATCH_SIZE = 12;
-const MAX_AI_TG_POSTS_PER_CYCLE = 36;
-const AI_BATCH_DELAY_MS = 2000;
+const STOP_WORDS = [
+  "Переходите в бота ",
+  "легкие подработки",
+  "erid",
+  "реклама в канале",
+  "купить рекламу",
+  "подписывайся",
+  "казино",
+  "ставки на спорт",
+  "букмекер",
+  "арбитраж",
+  "криптообмен",
+  "менеджер wb",
+  "вайлдберриз",
+  "озон",
+  "халявные",
+  "https://telegram.me/",
+  "жесть",
+  "18+",
+  "ученик",
+  "зарабатыва",
+  "заработал",
+  "в первый месяц",
+  "средняя зарплата",
+  "пошаговой инструкц",
+  "высшего образован",
+  "запустить этот бот",
+  "запускают этого бота",
+  "ищи клиентов",
+  "не жди",
+  "лидоскоп",
+  "работая по",
+  "давайте знакомиться",
+  "мои направления",
+  "чем могу быть",
+  "помогаю предпринимателям",
+  "запустить обучение",
+  "пройти инструктаж",
+  "резюме",
+  "ищу работу",
+  "хочешь работать",
+  "гибкий график",
+  "хочу в команду",
+  "зарабатывать от",
+  "ЧитатьБольше",
+  "вакансий тут ",
+  "Вам доступны",
+  "Подработка",
+];
 
-export interface ParserRunResult {
-  name: string;
-  orders: ParsedOrder[];
-  error?: string;
+const failedParsers = new Set<string>();
+
+function matchesTag(haystack: string, tag: string): boolean {
+  const escaped = tag.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!escaped) return false;
+  const regex = new RegExp(`(^|[^a-zа-яё0-9])${escaped}`, "i");
+  return regex.test(haystack);
 }
 
-async function runParser(
+async function runParser<T>(
   name: string,
-  fn: () => Promise<ParsedOrder[]>,
-): Promise<ParserRunResult> {
+  fn: () => Promise<T[]>,
+): Promise<{ name: string; orders: T[]; error?: string }> {
   try {
     const orders = await fn();
     return { name, orders };
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
-    logger.error(`[Parser:${name}] FAILED`, err);
+    console.error(`[Parser:${name}] FAILED:`, err);
     return { name, orders: [], error };
   }
 }
 
-function toRawOrder(order: ParsedOrder): OrderInsertInput {
-  return {
-    ...order,
-    description: order.description.slice(0, 600),
-  };
-}
+async function notifyAdminAboutParsers(
+  api: Api,
+  results: { name: string; orders: unknown[]; error?: string }[],
+) {
+  if (!env.ADMIN_ID) return;
 
-async function cleanTgOrdersWithAi(
-  tgOrders: ParsedOrder[],
-): Promise<OrderInsertInput[]> {
-  if (tgOrders.length === 0) return [];
+  for (const res of results) {
+    const isBroken = Boolean(res.error) || res.orders.length === 0;
 
-  const toProcess = tgOrders.slice(0, MAX_AI_TG_POSTS_PER_CYCLE);
-  const overflow = tgOrders.slice(MAX_AI_TG_POSTS_PER_CYCLE).map(toRawOrder);
-  const output: OrderInsertInput[] = [];
-
-  let aiSkippedCount = 0;
-  let aiSplitCount = 0;
-  let rateLimited = false;
-
-  for (let start = 0; start < toProcess.length; start += AI_BATCH_SIZE) {
-    const slice = toProcess.slice(start, start + AI_BATCH_SIZE);
-
-    if (rateLimited) {
-      output.push(...slice.map(toRawOrder));
-      continue;
-    }
-
-    if (start > 0) {
-      await new Promise((r) => setTimeout(r, AI_BATCH_DELAY_MS));
-    }
-
-    const batchPayload = slice.map((o, idx) => ({
-      idx,
-      text: o.description,
-    }));
-
-    const aiRes = await AiService.cleanTgPostsBatch(batchPayload);
-    if (aiRes.rateLimited) {
-      rateLimited = true;
-    }
-
-    for (let idx = 0; idx < slice.length; idx++) {
-      const raw = slice[idx];
-      if (!raw) continue;
-
-      const cleaned = aiRes.results.get(idx);
-      if (!cleaned) {
-        output.push(toRawOrder(raw));
-        continue;
-      }
-
-      if (!cleaned.isOrder || !cleaned.items || cleaned.items.length === 0) {
-        aiSkippedCount++;
-        output.push({
-          ...raw,
-          source: "tg_skip",
-          title: "[skip]",
-          description: "",
-          budget: null,
-          tags: [],
-        });
-        continue;
-      }
-
-      if (cleaned.items.length > 1) {
-        aiSplitCount += cleaned.items.length - 1;
-      }
-
-      cleaned.items.forEach((item, k) => {
-        output.push({
-          source: "tg",
-          externalId: k === 0 ? raw.externalId : `${raw.externalId}#${k + 1}`,
-          url: k === 0 ? raw.url : `${raw.url}#${k + 1}`,
-          title: item.title.slice(0, 100),
-          description: item.description.slice(0, 600),
-          budget: item.budget ?? null,
-          tags: item.tags ?? [],
-          publishedAt: raw.publishedAt,
-        });
-      });
+    if (isBroken && !failedParsers.has(res.name)) {
+      failedParsers.add(res.name);
+      const reason = res.error ?? "вернул 0 заказов";
+      await api
+        .sendMessage(
+          env.ADMIN_ID,
+          `Парсер <b>${res.name}</b> упал: ${reason}`,
+          {
+            parse_mode: "HTML",
+          },
+        )
+        .catch(() => {});
+    } else if (!isBroken && failedParsers.has(res.name)) {
+      failedParsers.delete(res.name);
+      await api
+        .sendMessage(
+          env.ADMIN_ID,
+          `Парсер <b>${res.name}</b> восстановился (найдено: ${res.orders.length})`,
+          { parse_mode: "HTML" },
+        )
+        .catch(() => {});
     }
   }
-
-  if (toProcess.length > 0) {
-    logger.info("[AI-Filter]", {
-      processed: toProcess.length,
-      overflowRaw: overflow.length,
-      skipped: aiSkippedCount,
-      splitExtra: aiSplitCount,
-      rateLimited,
-    });
-  }
-
-  return [...output, ...overflow];
 }
 
 export const OrderService = {
-  async getOrderById(orderId: number) {
-    return await OrderRepository.findById(orderId);
-  },
-
-  async cleanupOldOrders(days = 14) {
-    return await OrderRepository.deleteOlderThan(days);
-  },
-
-  async collectNewOrders() {
-    const parserResults = await Promise.all(
+  async collectAndBroadcast(api: Api) {
+    const results = await Promise.all(
       ALL_PARSERS.map((parser) =>
         runParser(parser.source, () => parser.parse()),
       ),
     );
 
-    const summary = parserResults
+    await notifyAdminAboutParsers(api, results);
+
+    const summary = results
       .map(
         (r) =>
           `${r.name}: ${r.orders.length}${r.error ? ` (ERR: ${r.error})` : ""}`,
       )
       .join(" | ");
 
-    const allOrders = parserResults.flatMap((r) => r.orders);
+    const allOrders = results.flatMap((r) => r.orders);
+
     const uniqueOrders = [
       ...new Map(allOrders.map((o) => [o.url, o])).values(),
     ];
@@ -163,124 +141,64 @@ export const OrderService = {
     );
 
     const newOrders = uniqueOrders.filter((o) => !existingUrls.has(o.url));
-    const nonTgOrders: OrderInsertInput[] = newOrders
-      .filter((o) => o.source !== "tg")
-      .map(toRawOrder);
-    const tgOrders = newOrders.filter((o) => o.source === "tg");
+    const savedOrders = await OrderRepository.createOrders(newOrders);
 
-    const processedTg = await cleanTgOrdersWithAi(tgOrders);
-    const toSave = [
-      ...new Map(
-        [...nonTgOrders, ...processedTg].map((o) => [o.url, o]),
-      ).values(),
-    ];
+    console.log(`[Parser] ${summary} | Новых: ${savedOrders.length}`);
+    if (savedOrders.length === 0) return;
 
-    const savedOrders = await OrderRepository.createOrders(toSave);
-
-    logger.info(`[Parser] ${summary} | Сохранено: ${savedOrders.length}`);
-    return { parserResults, savedCount: savedOrders.length };
-  },
-
-  async getPendingDeliveries(hoursBack = 6, maxPerUser = 10) {
-    const recentOrders = await OrderRepository.findRecentOrders(hoursBack);
-    if (recentOrders.length === 0) return [];
-
-    const eligibleOrders: {
-      order: (typeof recentOrders)[number];
-      haystack: string;
-    }[] = [];
-
-    for (const order of recentOrders) {
-      if (order.source === "tg_skip") continue;
-
-      const haystack = normalizeText(
-        `${order.title} ${order.description} ${order.tags.join(" ")}`,
-      );
-      const blockedBy = findStopWord(haystack);
-      if (blockedBy) {
-        logger.info(`[Filter] Срезан "${blockedBy}": ${order.title}`);
-        continue;
-      }
-      eligibleOrders.push({ order, haystack });
-    }
-
-    if (eligibleOrders.length === 0) return [];
-
-    const [users, sentKeys] = await Promise.all([
-      UserRepository.findActiveUsers(),
-      OrderRepository.findSentKeys(eligibleOrders.map((e) => e.order.id)),
-    ]);
-
-    const deliveries: {
-      user: (typeof users)[number];
-      orders: (typeof recentOrders)[number][];
-    }[] = [];
+    const users = await UserRepository.findActiveUsers();
 
     for (const user of users) {
-      const matchedOrders: (typeof recentOrders)[number][] = [];
+      for (const order of savedOrders) {
+        const alreadySent = await OrderRepository.wasSentToUser(
+          user.id,
+          order.id,
+        );
+        if (alreadySent) continue;
 
-      for (const { order, haystack } of eligibleOrders) {
         if (user.disabledSources.includes(order.source)) continue;
-        if (sentKeys.has(`${user.id}:${order.id}`)) continue;
 
-        if (!user.testMode && !matchesAnyTag(haystack, user.tags)) {
+        const haystack =
+          `${order.title} ${order.description} ${order.tags.join(" ")}`.toLowerCase();
+        const blockedBy = STOP_WORDS.find((w) => haystack.includes(w));
+        if (blockedBy) {
+          console.log(`[Filter] Срезан "${blockedBy}": ${order.title}`);
           continue;
         }
 
-        matchedOrders.push(order);
-        if (matchedOrders.length >= maxPerUser) break;
-      }
+        if (!user.testMode) {
+          const matched = user.tags.some((t) => matchesTag(haystack, t));
+          if (!matched) continue;
+        }
 
-      if (matchedOrders.length > 0) {
-        deliveries.push({ user, orders: matchedOrders });
+        try {
+          await api.raw.sendRichMessage({
+            chat_id: Number(user.telegramId),
+            rich_message: {
+              html: `<img src="tg://photo?id=banner" />\n${orderView.renderCard(order)}`,
+              media: [
+                {
+                  id: "banner",
+                  media: {
+                    type: "photo",
+                    media: new InputFile(
+                      path.resolve(
+                        process.cwd(),
+                        orderView.getBanner(order.source),
+                      ),
+                    ),
+                  },
+                },
+              ],
+            },
+          });
+
+          await OrderRepository.markAsSent(user.id, order.id);
+          await new Promise((r) => setTimeout(r, 80));
+        } catch (error) {
+          console.error("Failed to send order:", error);
+        }
       }
     }
-
-    return deliveries;
-  },
-
-  async getRecentOrdersForUser(
-    user: {
-      id: number;
-      disabledSources: readonly string[];
-      tags: readonly string[];
-      testMode: boolean;
-    },
-    hoursBack = 12,
-    limit = 3,
-  ) {
-    const recentOrders = await OrderRepository.findRecentOrders(hoursBack);
-    if (recentOrders.length === 0) return [];
-
-    const sentIds = await OrderRepository.findSentOrderIdsForUser(
-      user.id,
-      recentOrders.map((o) => o.id),
-    );
-
-    const matched: (typeof recentOrders)[number][] = [];
-    for (const order of recentOrders) {
-      if (order.source === "tg_skip") continue;
-      if (sentIds.has(order.id)) continue;
-      if (user.disabledSources.includes(order.source)) continue;
-
-      const haystack = normalizeText(
-        `${order.title} ${order.description} ${order.tags.join(" ")}`,
-      );
-      if (findStopWord(haystack)) continue;
-      if (!user.testMode && !matchesAnyTag(haystack, user.tags)) continue;
-
-      matched.push(order);
-      if (matched.length >= limit) break;
-    }
-
-    return matched;
-  },
-
-  async markAsSent(userId: number, orderId: number) {
-    return await OrderRepository.markAsSent(userId, orderId);
-  },
-
-  async deactivateUser(userId: number) {
-    await OrderRepository.deactivateUser(userId);
   },
 };

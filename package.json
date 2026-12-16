@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc && node -e \"require('node:fs').copyFileSync('src/prisma/contract.json', 'dist/prisma/contract.json')\"",
+    "build": "tsc",
     "start": "node dist/index.js",
     "contract:emit": "prisma contract emit"
   },

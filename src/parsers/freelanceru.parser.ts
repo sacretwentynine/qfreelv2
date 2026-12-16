@@ -1,13 +1,12 @@
 import { load } from "cheerio";
-import type { OrderParser, ParsedOrder } from "./types.js";
-import { safeDate } from "../utils/date.js";
+import { OrderParser, ParsedOrder } from "./types.js";
 
 function parseRuDate(str?: string): Date | null {
   if (!str) return null;
   const m = str.match(/(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})/);
   if (!m) return null;
   const [, dd, mm, yyyy, hh, min] = m;
-  return safeDate(`${yyyy}-${mm}-${dd}T${hh}:${min}:00+03:00`);
+  return new Date(`${yyyy}-${mm}-${dd}T${hh}:${min}:00+03:00`);
 }
 
 export const freelanceruParser: OrderParser = {

@@ -1,7 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
-import type { OrderParser, ParsedOrder } from "./types.js";
-import { safeDate } from "../utils/date.js";
-import { htmlToText } from "../utils/html.js";
+import { OrderParser, ParsedOrder } from "./types.js";
+import { load } from "cheerio";
 
 export const flParser: OrderParser = {
   source: "fl",
@@ -15,24 +14,23 @@ export const flParser: OrderParser = {
     if (!res.ok) throw new Error(`flParser error: ${res.status}`);
 
     const xml = await res.text();
-    const data = new XMLParser().parse(xml) as {
-      rss?: { channel?: { item?: unknown } };
-    };
+    const data = new XMLParser().parse(xml);
     const rawItems = data?.rss?.channel?.item ?? [];
-    const items = (Array.isArray(rawItems) ? rawItems : [rawItems]) as Array<
-      Record<string, unknown>
-    >;
+    const items = Array.isArray(rawItems) ? rawItems : [rawItems];
 
     return items
       .map((item): ParsedOrder => ({
         source: "fl",
-        url: String(item["link"] ?? "").trim(),
-        externalId: String(item["guid"] ?? item["link"] ?? ""),
-        title: String(item["title"] ?? "").trim(),
-        description: htmlToText(String(item["description"] ?? "")).slice(0, 600),
+        url: String(item.link ?? "").trim(),
+        externalId: String(item.guid ?? item.link ?? ""),
+        title: String(item.title ?? "").trim(),
+        description: load(String(item.description ?? ""))
+          .text()
+          .trim()
+          .slice(0, 600),
         budget: null,
         tags: [],
-        publishedAt: safeDate(item["pubDate"]),
+        publishedAt: item.pubDate ? new Date(item.pubDate) : null,
       }))
       .filter((o) => Boolean(o.url && o.title));
   },

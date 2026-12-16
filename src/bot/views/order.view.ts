@@ -1,6 +1,5 @@
 import { icons, tableSpacer } from "../../utils/icons.js";
 import { ALL_SOURCES } from "../../config/sources.js";
-import { escapeHtml } from "../../utils/html.js";
 
 export interface OrderCardData {
   id: number;
@@ -14,6 +13,13 @@ export interface OrderCardData {
 const SOURCE_MAP = new Map<string, (typeof ALL_SOURCES)[number]>(
   ALL_SOURCES.map((s) => [s.id, s]),
 );
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
 
 export const orderView = {
   renderCard(order: OrderCardData): string {
@@ -33,7 +39,7 @@ export const orderView = {
       </table>
 
       <tg-button-row align="center">
-    <tg-button type="url" url="${escapeHtml(order.url)}">${icons.file} Открыть заказ</tg-button>
+        <tg-button type="url" url="${order.url}">${icons.file} Открыть заказ</tg-button>
       </tg-button-row>
 
       <tg-button-row align="center">
@@ -57,7 +63,7 @@ export const orderView = {
       </table>
 
       <tg-button-row align="center">
-        <tg-button type="url" url="${escapeHtml(order.url)}">${icons.file} Открыть заказ</tg-button>
+        <tg-button type="url" url="${order.url}">${icons.file} Открыть заказ</tg-button>
       </tg-button-row>
     `;
   },

@@ -1,38 +1,34 @@
 // use prisma-8
 
 model User {
-  id              Int                @id @default(autoincrement())
-  telegramId      BigInt             @unique
-  username        String?
-  firstName       String?
-  isActive        Boolean            @default(true)
-  tags            String[]
-  aiStack         String?
-  aiBio           String?
-  aiPortfolio     String?
-  sentOrders      SentOrder[]
-  createdAt       DateTime           @default(now()) @onCreate(now())
-  updatedAt       temporal.UpdatedAt
-  disabledSources String[]           @default([])
-  testMode        Boolean            @default(false)
-
-  @@index([isActive])
+  id          Int                @id @default(autoincrement())
+  telegramId  BigInt @unique
+  username    String?
+  firstName   String?
+  isActive    Boolean            @default(true)
+  tags        String[]
+  aiStack     String?
+  aiBio       String?
+  aiPortfolio String?
+  sentOrders  SentOrder[]
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+  disabledSources String[] @default([])
+  testMode Boolean @default(false)
 }
 
 model Order {
   id          Int         @id @default(autoincrement())
   source      String      // "kwork", "freelancehunt", "habr", "tg"
   externalId  String
-  url         String      @unique
+  url         String @unique
   title       String
   description String
   budget      String?
   tags        String[]
   publishedAt DateTime?
-  createdAt   DateTime    @default(now())
+  createdAt   DateTime    @default(now()) @onCreate(now())
   sentOrders  SentOrder[]
-
-  @@index([createdAt])
 }
 
 model SentOrder {

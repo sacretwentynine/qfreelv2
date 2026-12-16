@@ -1,4 +1,4 @@
-import type { OrderParser, ParsedOrder } from "./types.js";
+import { OrderParser, ParsedOrder } from "./types.js";
 import { load } from "cheerio";
 
 export const freelancekzParser: OrderParser = {

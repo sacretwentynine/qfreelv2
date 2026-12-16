@@ -1,8 +1,6 @@
 import { icons, tableSpacer } from "../../utils/icons.js";
 import { ALL_SOURCES } from "../../config/sources.js";
 import { TG_CHANNELS } from "../../parsers/tg.parser.js";
-import { escapeHtml } from "../../utils/html.js";
-
 export interface UserProfileViewData {
   firstName: string | null;
   isActive: boolean;
@@ -12,6 +10,13 @@ export interface UserProfileViewData {
   aiPortfolio: string | null;
   disabledSources: readonly string[];
   testMode: boolean;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
 }
 
 export const userView = {

@@ -1,59 +1,28 @@
-import type { Bot } from "grammy";
+import { Bot } from "grammy";
+import { OrderRepository } from "../../repositories/order.repository.js";
+import { UserService } from "../../services/user.service.js";
 import { AiService } from "../../services/ai.service.js";
-import { OrderService } from "../../services/order.service.js";
-import { logger } from "../../utils/logger.js";
-import type { MyContext } from "../../utils/types.js";
 import { orderView } from "../views/order.view.js";
-
-const COOLDOWN_MS = 15_000;
-const offerCooldown = new Map<number, number>();
-
-export function registerOrderHandlers(bot: Bot<MyContext>) {
+export function registerOrderHandlers(bot: Bot) {
   bot.callbackQuery(/^order:offer:(\d+)$/, async (ctx) => {
     if (!ctx.from) return;
-
-    const userId = ctx.from.id;
-    const now = Date.now();
-    const last = offerCooldown.get(userId) ?? 0;
-
-    if (now - last < COOLDOWN_MS) {
-      const wait = Math.ceil((COOLDOWN_MS - (now - last)) / 1000);
-      await ctx
-        .answerCallbackQuery({
-          text: `Подожди ${wait} сек. перед следующей генерацией`,
-          show_alert: true,
-        })
-        .catch(() => {});
-      return;
-    }
-
     const orderId = Number(ctx.match[1]);
-    const user = ctx.appUser;
-    const order = await OrderService.getOrderById(orderId);
-
+    const [order, user] = await Promise.all([
+      OrderRepository.findById(orderId),
+      UserService.getByTelegramId(BigInt(ctx.from.id)),
+    ]);
     if (!order || !user) {
-      await ctx
-        .answerCallbackQuery({
-          text: "Заказ или профиль не найден",
-          show_alert: true,
-        })
-        .catch(() => {});
+      await ctx.answerCallbackQuery({
+        text: "Заказ или профиль не найден",
+        show_alert: true,
+      });
       return;
     }
 
-    offerCooldown.set(userId, now);
-    await ctx.answerCallbackQuery("Генерирую оффер...").catch(() => {});
-
-    try {
-      const offer = await AiService.generateOffer(order, user);
-      await ctx.replyWithRichMessage({
-        html: orderView.renderOffer(order, offer),
-      });
-    } catch (error) {
-      logger.error("Order offer error", error, { orderId, userId });
-      await ctx
-        .reply("Не удалось сгенерировать оффер. Попробуй чуть позже.")
-        .catch(() => {});
-    }
+    await ctx.answerCallbackQuery("Генерирую оффер...");
+    const offer = await AiService.generateOffer(order, user);
+    await ctx.replyWithRichMessage({
+      html: orderView.renderOffer(order, offer),
+    });
   });
 }

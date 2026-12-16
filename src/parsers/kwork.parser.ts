@@ -1,23 +1,4 @@
-import { z } from "zod";
-import type { OrderParser, ParsedOrder } from "./types.js";
-import { safeDate } from "../utils/date.js";
-import { htmlToText } from "../utils/html.js";
-
-const kworkWantSchema = z.object({
-  id: z.union([z.number(), z.string()]),
-  name: z.string().optional().nullable(),
-  description: z.string().optional().nullable(),
-  priceLimit: z.union([z.number(), z.string()]).optional().nullable(),
-  date_create: z.string().optional().nullable(),
-});
-
-const kworkResponseSchema = z.object({
-  data: z
-    .object({
-      wants: z.array(kworkWantSchema).optional(),
-    })
-    .optional(),
-});
+import { OrderParser, ParsedOrder } from "./types.js";
 
 export const kworkParser: OrderParser = {
   source: "kwork",
@@ -34,25 +15,22 @@ export const kworkParser: OrderParser = {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    const parsed = kworkResponseSchema.safeParse(await res.json());
-    if (!parsed.success) {
-      throw new Error("Kwork unexpected JSON payload");
-    }
-    const wants = parsed.data.data?.wants ?? [];
+    const json = (await res.json()) as any;
+    const wants = json?.data?.wants ?? [];
 
     return wants
-      .map((w): ParsedOrder => ({
+      .map((w: any): ParsedOrder => ({
         source: "kwork",
         externalId: String(w.id),
         url: `https://kwork.ru/projects/${w.id}/view`,
         title: String(w.name ?? "").trim(),
-        description: htmlToText(String(w.description ?? "")).slice(0, 600),
+        description: String(w.description ?? "")
+          .trim()
+          .slice(0, 600),
         budget: w.priceLimit ? `${w.priceLimit} ₽` : null,
         tags: [],
-        publishedAt: w.date_create
-          ? safeDate(`${String(w.date_create).replace(" ", "T")}+03:00`)
-          : null,
+        publishedAt: w.date_create ? new Date(w.date_create) : null,
       }))
-      .filter((o) => Boolean(o.title && o.externalId));
+      .filter((o: ParsedOrder) => o.title && o.externalId);
   },
 };
