@@ -11,7 +11,6 @@ const STOP_WORDS = [
   "Переходите в бота ",
   "легкие подработки",
   "erid",
-  "реклама в канале",
   "купить рекламу",
   "подписывайся",
   "казино",
@@ -32,7 +31,6 @@ const STOP_WORDS = [
   "в первый месяц",
   "средняя зарплата",
   "пошаговой инструкц",
-  "высшего образован",
   "запустить этот бот",
   "запускают этого бота",
   "ищи клиентов",
@@ -48,38 +46,30 @@ const STOP_WORDS = [
   "резюме",
   "ищу работу",
   "хочешь работать",
-  "гибкий график",
   "хочу в команду",
   "зарабатывать от",
   "ЧитатьБольше",
-  "вакансий тут ",
   "Вам доступны",
   "Подработка",
-];
+].map((w) => w.toLowerCase());
 
 const failedParsers = new Set<string>();
 
 function matchesTag(haystack: string, tag: string): boolean {
-  // const escaped = tag.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  // if (!escaped) return false;
-  // const regex = new RegExp(`(^|[^a-zа-яё0-9])${escaped}`, "i");
-  // return regex.test(haystack);
-
-  return haystack.toLowerCase().includes(tag.trim().toLowerCase());
+  return haystack.includes(tag.trim().toLowerCase());
 }
 
-async function runParser<T>( // генерик который принимает source и parse()
-  name: string, // source
-  fn: () => Promise<T[]>, // функция возвращающая массив parsedOrder // parse()
+async function runParser<T>(
+  name: string,
+  fn: () => Promise<T[]>,
 ): Promise<{ name: string; orders: T[]; error?: string }> {
-  // runParser всегда возвращает name, orders, error?
   try {
-    const orders = await fn(); // получаем ордеры
-    return { name, orders }; // возвращаем их
+    const orders = await fn();
+    return { name, orders };
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     console.error(`[Parser:${name}] FAILED:`, err);
-    return { name, orders: [], error }; // возвращаем пустые ордеры и ошибку
+    return { name, orders: [], error };
   }
 }
 
@@ -90,25 +80,21 @@ async function notifyAdminAboutParsers(
   if (!env.ADMIN_ID) return;
 
   for (const res of results) {
-    const isBroken = Boolean(res.error) || res.orders.length === 0; // если у res есть error или 0 ордеров, то сломано
+    const isBroken = Boolean(res.error) || res.orders.length === 0;
 
     if (isBroken && !failedParsers.has(res.name)) {
-      // если сломано и нету в сломанных парсерах
       failedParsers.add(res.name);
-      const reason = res.error ?? "вернул 0 заказов"; // ошибка или вернул 0 заказов
+      const reason = res.error ?? "вернул 0 заказов";
       await api
         .sendMessage(
           env.ADMIN_ID,
           `Парсер <b>${res.name}</b> упал: ${reason}`,
-          {
-            parse_mode: "HTML",
-          },
+          { parse_mode: "HTML" },
         )
         .catch(() => {
           console.error(`error admin notify about broken parser - ${res.name}`);
-        }); // отправляем админу соо что парсер упал
+        });
     } else if (!isBroken && failedParsers.has(res.name)) {
-      // если парсер встал
       failedParsers.delete(res.name);
       await api
         .sendMessage(
@@ -128,8 +114,8 @@ async function notifyAdminAboutParsers(
 export const OrderService = {
   async collectAndBroadcast(api: Api) {
     const results = await Promise.all(
-      ALL_PARSERS.map(
-        (parser) => runParser(parser.source, () => parser.parse()), // вызываем парсеры
+      ALL_PARSERS.map((parser) =>
+        runParser(parser.source, () => parser.parse()),
       ),
     );
 
@@ -138,71 +124,105 @@ export const OrderService = {
     const summary = results
       .map(
         (r) =>
-          `${r.name}: ${r.orders.length}${r.error ? ` (ERR: ${r.error})` : ""}`, // создает стату мол: tg | 600 | error?
+          `${r.name}: ${r.orders.length}${r.error ? ` (ERR: ${r.error})` : ""}`,
       )
       .join(" | ");
 
-    const allOrders = results.flatMap((r) => r.orders); // возвращает массив всех полученных ордеров
-
+    const allOrders = results.flatMap((r) => r.orders);
     const uniqueOrders = [
-      ...new Map(allOrders.map((o) => [o.url, o])).values(), // маппит и фильтрует уникальные по url
+      ...new Map(allOrders.map((o) => [o.url, o])).values(),
     ];
 
     const existingUrls = await OrderRepository.findExistingUrls(
-      uniqueOrders.map((o) => o.url), // передает массив урлов и сверяет их с бд
+      uniqueOrders.map((o) => o.url),
     );
 
-    const newOrders = uniqueOrders.filter((o) => !existingUrls.has(o.url)); // массив ордеров урл которых отсутствует в бд
-    const savedOrders = await OrderRepository.createOrders(newOrders); // создаем новые ордеры
+    const newOrders = uniqueOrders.filter((o) => !existingUrls.has(o.url));
+    const savedOrders = await OrderRepository.createOrders(newOrders);
     console.log(`[Parser] ${summary} | Новых: ${savedOrders.length}`);
     if (savedOrders.length === 0) return;
-    const preparedOrders = savedOrders.map((order) => ({
-      order,
-      haystack:
-        `${order.title} ${order.description} ${order.tags.join(" ")}`.toLowerCase(),
-    }));
-    const candidates = preparedOrders
-      .filter(({ order }) => order.source === "tg")
-      .map(({ order, haystack }) => ({
-        id: order.id,
-        title: order.title,
-        description: order.description,
-        tags: order.tags,
-      }));
+
+    // 1. Сначала отсекаем стоп-слова один раз для всех заказов
+    const cleanOrders = savedOrders
+      .map((order) => ({
+        order,
+        haystack:
+          `${order.title} ${order.description} ${order.tags.join(" ")}`.toLowerCase(),
+      }))
+      .filter(({ order, haystack }) => {
+        const blockedBy = STOP_WORDS.find((w) => haystack.includes(w));
+        if (blockedBy) {
+          console.log(`[Filter] Срезан "${blockedBy}": ${order.title}`);
+          return false;
+        }
+        return true;
+      });
+
+    if (cleanOrders.length === 0) return;
+
     const users = await UserRepository.findActiveUsers();
 
     for (const user of users) {
-      const aiResult = await AiFilterService.aiFilter(user, candidates);
+      // 2. Отбираем заказы, подходящие этому пользователю по биржам и базовым тегам
+      const userOrders = cleanOrders.filter(({ order, haystack }) => {
+        if (user.disabledSources.includes(order.source)) return false;
+        if (!user.testMode) {
+          return user.tags.some((t) => matchesTag(haystack, t));
+        }
+        return true;
+      });
 
-      const aiResultsMap = new Map(
-        aiResult.results.map((order) => [order.orderId, order]),
-      );
+      if (userOrders.length === 0) continue;
 
-      for (const item of preparedOrders) {
-        const { order, haystack } = item;
+      // 3. В AI отправляем ТОЛЬКО прошедшие предфильтр tg-заказы
+      const tgCandidates = userOrders
+        .filter(({ order }) => order.source === "tg")
+        .map(({ order }) => ({
+          id: order.id,
+          title: order.title,
+          description: order.description,
+          tags: order.tags,
+        }));
+
+      const aiResultsMap = new Map<
+        number,
+        {
+          orderId: number;
+          isRelevant: boolean;
+          matchScore: number;
+          reason: string;
+          header: string;
+          main: string;
+        }
+      >();
+
+      if (tgCandidates.length > 0) {
+        try {
+          const aiResult = await AiFilterService.aiFilter(user, tgCandidates);
+          for (const item of aiResult.results) {
+            aiResultsMap.set(item.orderId, item);
+          }
+        } catch (error) {
+          console.error(
+            `[AI] Ошибка фильтрации для user ${user.id}, tg-заказы пропущены:`,
+            error,
+          );
+        }
+      }
+
+      for (const { order } of userOrders) {
         const aiOrder =
           order.source === "tg" ? aiResultsMap.get(order.id) : undefined;
-        if (order.source === "tg" && (!aiOrder || !aiOrder.isRelevant))
+
+        if (order.source === "tg" && (!aiOrder || !aiOrder.isRelevant)) {
           continue;
+        }
+
         const alreadySent = await OrderRepository.wasSentToUser(
           user.id,
           order.id,
-        ); // ищем юзеров которым уже были присланы ордеры
-        if (alreadySent) continue; // если уже присылали то пропускаем
-
-        if (user.disabledSources.includes(order.source)) continue; // если эта биржа отключена пропускаем
-
-        const blockedBy = STOP_WORDS.find((w) => haystack.includes(w)); // все хейстек которые содержат банворды
-        if (blockedBy) {
-          console.log(`[Filter] Срезан "${blockedBy}": ${order.title}`);
-          continue; // срезаем
-        }
-
-        if (!user.testMode) {
-          // если юзер не в тестмоде
-          const matched = user.tags.some((t) => matchesTag(haystack, t)); // схожие где теги юзера есть в ордере
-          if (!matched) continue;
-        }
+        );
+        if (alreadySent) continue;
 
         const pubData = {
           ...order,
@@ -215,7 +235,7 @@ export const OrderService = {
           await api.raw.sendRichMessage({
             chat_id: Number(user.telegramId),
             rich_message: {
-              html: `<img src="tg://photo?id=banner" />\n${orderView.renderCard(pubData)}`, // рендерим баннер и сразу после него ответ
+              html: `<img src="tg://photo?id=banner" />\n${orderView.renderCard(pubData)}`,
               media: [
                 {
                   id: "banner",
@@ -224,7 +244,7 @@ export const OrderService = {
                     media: new InputFile(
                       path.resolve(
                         process.cwd(),
-                        orderView.getBanner(order.source), // грузим баннер
+                        orderView.getBanner(order.source),
                       ),
                     ),
                   },
@@ -233,10 +253,10 @@ export const OrderService = {
             },
           });
 
-          await OrderRepository.markAsSent(user.id, order.id); // отмечаем ордер как отправленный
-          await new Promise((r) => setTimeout(r, 300)); // перед отправкой следующего ордера ждем
+          await OrderRepository.markAsSent(user.id, order.id);
+          await new Promise((r) => setTimeout(r, 300));
         } catch (error) {
-          console.error("Failed to send order:", error); // если не получилось отправить ордер
+          console.error("Failed to send order:", error);
         }
       }
     }
