@@ -8,7 +8,7 @@ import { ALL_PARSERS } from "../parsers/index.js";
 import { AiFilterService } from "./ai-filter.service.js";
 
 const STOP_WORDS = [
-  "Переходите в бота ",
+  "Переходите в бота",
   "легкие подработки",
   "erid",
   "купить рекламу",
@@ -16,11 +16,8 @@ const STOP_WORDS = [
   "казино",
   "ставки на спорт",
   "букмекер",
-  "арбитраж",
   "криптообмен",
   "менеджер wb",
-  "вайлдберриз",
-  "озон",
   "халявные",
   "https://telegram.me/",
   "жесть",
@@ -49,7 +46,8 @@ const STOP_WORDS = [
   "хочу в команду",
   "зарабатывать от",
   "Вам доступны",
-  "Подработка",
+  " ищешь заказы",
+  "тебе точно сюда",
 ].map((w) => w.toLowerCase());
 
 const failedParsers = new Set<string>();
@@ -176,7 +174,7 @@ export const OrderService = {
         if (!user.testMode) {
           return user.tags.some((t) => matchesTag(haystack, t));
         }
-        return true;
+        return !STOP_WORDS.some((w) => haystack.includes(w));
       });
 
       if (userOrders.length === 0) continue;
@@ -203,7 +201,7 @@ export const OrderService = {
         }
       >();
 
-      if (tgCandidates.length > 0) {
+      if (tgCandidates.length > 0 && !user.testMode) {
         try {
           const aiResult = await AiFilterService.aiFilter(user, tgCandidates);
           for (const item of aiResult.results) {
@@ -220,11 +218,11 @@ export const OrderService = {
       for (const { order } of userOrders) {
         const aiOrder =
           order.source === "tg" ? aiResultsMap.get(order.id) : undefined;
-
         if (
           !user.testMode &&
           order.source === "tg" &&
-          (!aiOrder || !aiOrder.isRelevant)
+          aiOrder &&
+          !aiOrder.isRelevant
         ) {
           continue;
         }

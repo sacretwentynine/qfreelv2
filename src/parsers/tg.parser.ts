@@ -41,7 +41,6 @@ export const TG_CHANNELS = [
   "frilancekomfort",
   "remote_w0rk",
   "aivacancychannel", // AI-дизайн, нейросети, AI-видео
-  "zakazy_udalenka",
   "theyseeku",
   "udafrii",
   "frilanser_vacansii",
