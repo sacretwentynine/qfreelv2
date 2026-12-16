@@ -2,7 +2,7 @@ import "dotenv/config";
 import { env } from "node:process";
 import { chunkArray } from "../utils/chunks.js";
 
-const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+const GEMINI_MODELS = ["gemini-3.1-flash-lite"];
 
 const BATCH_SIZE = 20;
 const MAX_RETRIES = 3;

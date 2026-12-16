@@ -16,6 +16,7 @@ registerOrderHandlers(bot);
 // Парсинг и рассылка каждые 10 минут
 cron.schedule("*/10 * * * *", () => {
   OrderService.collectAndBroadcast(bot.api).catch((err) => {
+    fetch("https://qfreelv2.onrender.com").catch(() => {});
     console.error("Cron parse error:", err);
   });
 });
