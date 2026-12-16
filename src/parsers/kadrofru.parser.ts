@@ -1,19 +1,22 @@
 import { load } from "cheerio";
 import { OrderParser, ParsedOrder } from "./types.js";
-import { parseDate } from "../utils/parseDate.js";
+
+function parseKadrofDate(str?: string): Date | null {
+  if (!str) return null;
+  // Формат: "16.12.2026 в 11:52"
+  const m = str.match(/(\d{2})\.(\d{2})\.(\d{4})\s+в\s+(\d{2}):(\d{2})/);
+  if (!m) return null;
+  const [, dd, mm, yyyy, hh, min] = m;
+  const dt = new Date(`${yyyy}-${mm}-${dd}T${hh}:${min}:00+03:00`);
+  return isNaN(dt.getTime()) ? null : dt;
+}
 
 export const kadrofParser: OrderParser = {
   source: "kadrof",
   async parse() {
     const res = await fetch("https://kadrof.ru/work", {
       signal: AbortSignal.timeout(15_000),
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        Accept:
-          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
-      },
+      headers: { "User-Agent": "Mozilla/5.0" },
     });
     if (!res.ok) throw new Error(`kadrofParser error: ${res.status}`);
 
@@ -49,7 +52,7 @@ export const kadrofParser: OrderParser = {
         description,
         budget,
         tags: [],
-        publishedAt: parseDate(rawDate),
+        publishedAt: parseKadrofDate(rawDate),
       });
     });
 

@@ -1,6 +1,5 @@
 import { load } from "cheerio";
 import { OrderParser, ParsedOrder } from "./types.js";
-import { parseDate } from "../utils/parseDate.js";
 
 const RU_FULL_MONTHS: Record<string, string> = {
   января: "01",
@@ -16,6 +15,18 @@ const RU_FULL_MONTHS: Record<string, string> = {
   ноября: "11",
   декабря: "12",
 };
+
+function parseWorkspaceDate(str?: string): Date | null {
+  if (!str) return null;
+  // Формат: "16 декабря 2026"
+  const m = str.trim().match(/(\d{1,2})\s+([а-яё]+)\s+(\d{4})/i);
+  if (!m) return null;
+  const [, d, mon, yyyy] = m;
+  const mm = RU_FULL_MONTHS[mon.toLowerCase()];
+  if (!mm) return null;
+  const dt = new Date(`${yyyy}-${mm}-${d.padStart(2, "0")}T00:00:00+03:00`);
+  return isNaN(dt.getTime()) ? null : dt;
+}
 
 export const workspaceParser: OrderParser = {
   source: "workspace",
@@ -67,7 +78,7 @@ export const workspaceParser: OrderParser = {
         description: "",
         budget,
         tags: [],
-        publishedAt: parseDate(pubDateStr),
+        publishedAt: parseWorkspaceDate(pubDateStr),
       });
     });
 
