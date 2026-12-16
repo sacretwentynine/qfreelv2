@@ -20,7 +20,7 @@ export const TG_CHANNELS = [
   "frilans",
   "FRILANSb",
   "frilanss",
-  "@FreelancehuntProjects",
+  "FreelancehuntProjects",
 
   // Казахстан
   "workitkz",
