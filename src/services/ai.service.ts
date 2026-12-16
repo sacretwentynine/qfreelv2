@@ -54,17 +54,17 @@ export const AiService = {
 
     for (const model of GEMINI_MODELS) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`; // сам запрос
         const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
+            contents: [{ parts: [{ text: prompt }] }], // передача промпта
           }),
         });
         if (!res.ok) throw new Error(`${model} HTTP ${res.status}`);
         const json = (await res.json()) as any;
-        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim(); // получение ответа
         if (text) return text;
       } catch (error) {
         console.error(`Gemini error (${model}):`, error);

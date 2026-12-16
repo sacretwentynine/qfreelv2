@@ -10,6 +10,18 @@ export interface ParsedOrder {
   publishedAt: Date | null;
 }
 
+export interface JsonOrder {
+  data?: {
+    wants?: {
+      id: number;
+      name: string;
+      description: string;
+      priceLimit: number | null;
+      date_create: string;
+    }[];
+  };
+}
+
 export interface OrderParser {
   readonly source: ParsedOrder["source"];
   parse(): Promise<ParsedOrder[]>;

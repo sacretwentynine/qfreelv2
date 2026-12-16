@@ -1,4 +1,5 @@
-import { OrderParser, ParsedOrder } from "./types.js";
+import { parseDate } from "../utils/parseDate.js";
+import { JsonOrder, OrderParser, ParsedOrder } from "./types.js";
 
 export const kworkParser: OrderParser = {
   source: "kwork",
@@ -15,11 +16,11 @@ export const kworkParser: OrderParser = {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    const json = (await res.json()) as any;
+    const json = (await res.json()) as JsonOrder;
     const wants = json?.data?.wants ?? [];
 
     return wants
-      .map((w: any): ParsedOrder => ({
+      .map((w): ParsedOrder => ({
         source: "kwork",
         externalId: String(w.id),
         url: `https://kwork.ru/projects/${w.id}/view`,
@@ -29,8 +30,8 @@ export const kworkParser: OrderParser = {
           .slice(0, 600),
         budget: w.priceLimit ? `${w.priceLimit} ₽` : null,
         tags: [],
-        publishedAt: w.date_create ? new Date(w.date_create) : null,
+        publishedAt: parseDate(w.date_create),
       }))
-      .filter((o: ParsedOrder) => o.title && o.externalId);
+      .filter((o) => o.title && o.externalId);
   },
 };

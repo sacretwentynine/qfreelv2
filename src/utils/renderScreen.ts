@@ -5,13 +5,13 @@ import type { InputRichMessage } from "grammy/types";
 function buildRichMessage(html: string, banner?: string): InputRichMessage {
   if (!banner) return { html };
 
-  const media = banner.startsWith("http")
+  const media = banner.startsWith("https")
     ? banner
-    : new InputFile(path.resolve(process.cwd(), banner));
+    : new InputFile(path.resolve(process.cwd(), banner)); // проверяет относительный ли путь
 
   return {
     html: `<img src="tg://photo?id=banner" />\n${html}`,
-    media: [{ id: "banner", media: { type: "photo", media } }],
+    media: [{ id: "banner", media: { type: "photo", media } }], // если есть баннер - возвращает с баннером
   };
 }
 
@@ -23,20 +23,21 @@ export async function showRichScreen(
   const richMessage = buildRichMessage(html, banner);
 
   if (ctx.callbackQuery?.message && ctx.chat) {
+    // проверяет есть ли чат и соо на которое нажали
     try {
       await ctx.api.raw.editMessageText({
         chat_id: ctx.chat.id,
         message_id: ctx.callbackQuery.message.message_id,
         rich_message: richMessage,
-      });
-      return ctx.callbackQuery.message.message_id;
+      }); // если есть - прошлое соо редактит
+      return ctx.callbackQuery.message.message_id; // возвращает его айди
     } catch (error) {
       console.error(error);
       return undefined;
     }
   } else {
-    const sent = await ctx.replyWithRichMessage(richMessage);
-    return sent.message_id;
+    const sent = await ctx.replyWithRichMessage(richMessage); // если нету - отправляет новое соо
+    return sent.message_id; // возращает его айди
   }
 }
 
@@ -52,7 +53,7 @@ export async function editRichById(
       chat_id: chatId,
       message_id: messageId,
       rich_message: buildRichMessage(html, banner),
-    });
+    }); // редактит прошлое соо
   } catch (error) {
     console.error(error);
   }

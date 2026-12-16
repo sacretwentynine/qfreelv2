@@ -44,6 +44,7 @@ export const freelanceruParser: OrderParser = {
         null;
 
       const rawDate = card.find(".task-card__foot-item[title]").attr("title");
+      const ruDate = parseRuDate(rawDate);
 
       orders.push({
         source: "freelanceru",
@@ -53,7 +54,7 @@ export const freelanceruParser: OrderParser = {
         description,
         budget,
         tags,
-        publishedAt: parseRuDate(rawDate),
+        publishedAt: ruDate && !isNaN(ruDate.getTime()) ? ruDate : null,
       });
     });
     return orders;

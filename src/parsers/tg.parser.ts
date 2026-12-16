@@ -1,5 +1,6 @@
 import { load } from "cheerio";
 import { OrderParser, ParsedOrder } from "./types.js";
+import { parseDate } from "../utils/parseDate.js";
 
 export const TG_CHANNELS = [
   // Общий фриланс и удалёнка
@@ -60,58 +61,56 @@ export const TG_CHANNELS = [
   "self_ma",
   "freelancechoice",
 ]; // channels for parse
-const BATCH_SIZE = 5;
+const BATCH_SIZE = 8;
 
 async function parseChannel(channel: string): Promise<ParsedOrder[]> {
-  try {
-    const res = await fetch(`https://t.me/s/${channel}`, {
-      headers: { "User-Agent": "Mozilla/5.0" },
-      signal: AbortSignal.timeout(15_000),
+  const res = await fetch(`https://t.me/s/${channel}`, {
+    headers: { "User-Agent": "Mozilla/5.0" },
+    signal: AbortSignal.timeout(15_000),
+  }); // fetch channel
+
+  if (!res.ok) throw new Error(`TG fetch error: ${res.status}`);
+  const html = await res.text();
+  const $ = load(html);
+  const channelOrders: ParsedOrder[] = [];
+
+  $(".tgme_widget_message").each((_, el) => {
+    const url = $(el).find(".tgme_widget_message_date").attr("href")?.trim();
+    const text = $(el).find(".tgme_widget_message_text").text().trim();
+    if (!url || !text) return;
+
+    const externalId = $(el).attr("data-post") ?? url;
+    const dateStr = $(el)
+      .find(".tgme_widget_message_date time")
+      .attr("datetime");
+
+    channelOrders.push({
+      source: "tg",
+      externalId,
+      url,
+      title: text.split("\n")[0].slice(0, 100),
+      description: text.slice(0, 600),
+      budget: null,
+      tags: [],
+      publishedAt: parseDate(dateStr),
     });
+  });
 
-    if (!res.ok) throw new Error(`TG fetch error: ${res.status}`);
-    const html = await res.text();
-    const $ = load(html);
-    const channelOrders: ParsedOrder[] = [];
-
-    $(".tgme_widget_message").each((_, el) => {
-      const url = $(el).find(".tgme_widget_message_date").attr("href")?.trim();
-      const text = $(el).find(".tgme_widget_message_text").text().trim();
-      if (!url || !text) return;
-
-      const externalId = $(el).attr("data-post") ?? url;
-      const dateStr = $(el)
-        .find(".tgme_widget_message_date time")
-        .attr("datetime");
-
-      channelOrders.push({
-        source: "tg",
-        externalId,
-        url,
-        title: text.split("\n")[0].slice(0, 100),
-        description: text.slice(0, 600),
-        budget: null,
-        tags: [],
-        publishedAt: dateStr ? new Date(dateStr) : null,
-      });
-    });
-
-    return channelOrders;
-  } catch (error) {
-    console.error(`TG parser error (${channel}):`, error);
-    return [];
-  }
+  return channelOrders;
 }
 
 export const tgParser: OrderParser = {
   source: "tg",
   async parse() {
-    const orders: ParsedOrder[] = [];
+    const orders: ParsedOrder[] = []; // массив для задач
 
     for (let i = 0; i < TG_CHANNELS.length; i += BATCH_SIZE) {
+      // прибавляем к 0 batch_size и slice пока не достигнем length каналов
       const batch = TG_CHANNELS.slice(i, i + BATCH_SIZE);
-      const results = await Promise.all(batch.map(parseChannel));
-      orders.push(...results.flat());
+      const settled = await Promise.allSettled(batch.map(parseChannel)); // возвращает promise и для каждого применяет parseChannel
+      const fulfilled = settled.filter((s) => s.status === "fulfilled"); // возвращает только успешно выполненные промисы
+      const results = fulfilled.map((f) => f.value); // возвращаем только value
+      orders.push(...results.flat()); // убираем вложенность массивов(из [[order], [order]] в [order, order] )
     }
 
     return orders;

@@ -1,5 +1,6 @@
 import { icons, tableSpacer } from "../../utils/icons.js";
 import { ALL_SOURCES } from "../../config/sources.js";
+import { formatDate } from "../../utils/formatDate.js";
 
 export interface OrderCardData {
   id: number;
@@ -8,6 +9,10 @@ export interface OrderCardData {
   title: string;
   description: string;
   budget: string | null;
+  publishedAt: Date | null;
+  header: string | undefined;
+  main: string | undefined;
+  matchScore: number | undefined;
 }
 
 const SOURCE_MAP = new Map<string, (typeof ALL_SOURCES)[number]>(
@@ -30,12 +35,16 @@ export const orderView = {
 
     return `
       <table>
+
+      
+        <tr><td align="center"><b>${formatDate(order.publishedAt)}</b></td></tr>
         <tr><td align="center">${icons.orders} <b>Новый заказ ${icons.add} ${escapeHtml(sourceLabel)}</b></td></tr>
         ${tableSpacer()}
-        <tr><td align="center"><b>${escapeHtml(order.title)}</b></td></tr>
+        <tr><td align="center"><b>${escapeHtml(order.header ?? order.title)}</b></td></tr>
         ${budgetRow}
         ${tableSpacer()}
-        <tr><td align="center">${escapeHtml(order.description)}</td></tr>
+        <tr><td align="center">${escapeHtml(order.main ?? order.description)}</td></tr>
+        <tr><td align="center">${order.matchScore !== undefined ? `${icons.ok} Совпадение: ${escapeHtml(String(order.matchScore))}%` : ""}</td></tr>
       </table>
 
       <tg-button-row align="center">
