@@ -2,12 +2,7 @@ import "dotenv/config";
 import { env } from "node:process";
 import { chunkArray } from "../utils/chunks.js";
 
-const GEMINI_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
-];
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
 const BATCH_SIZE = 20;
 const MAX_RETRIES = 3;
@@ -129,6 +124,14 @@ async function processBatch(
             contents: [{ parts: [{ text: prompt }] }],
           }),
         });
+        if (res.status === 404) {
+          const errBody = await res.text();
+          lastError = new Error(`${model} HTTP 404: ${errBody}`);
+          console.warn(
+            `Модель ${model} недоступна (404), переключаюсь на следующую...`,
+          );
+          break;
+        }
 
         if (res.status === 503 || res.status === 429) {
           const delay = 2000 * attempt;
