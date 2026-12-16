@@ -10,9 +10,9 @@ export interface OrderCardData {
   description: string;
   budget: string | null;
   publishedAt: Date | null;
-  header: string | undefined;
-  main: string | undefined;
-  matchScore: number | undefined;
+  header?: string | undefined;
+  main?: string | undefined;
+  matchScore?: number | undefined;
 }
 
 const SOURCE_MAP = new Map<string, (typeof ALL_SOURCES)[number]>(
