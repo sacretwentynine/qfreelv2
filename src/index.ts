@@ -24,7 +24,7 @@ cron.schedule("*/10 * * * *", () => {
 // Ежедневная очистка заказов старше 3 дней в 04:00
 cron.schedule("0 4 * * *", async () => {
   try {
-    const deletedCount = await OrderRepository.deleteOldOrders(3);
+    const deletedCount = await OrderRepository.deleteOldOrders(5);
     console.log(`[Cleanup] Удалено заказов старше 3 дней: ${deletedCount}`);
   } catch (err) {
     console.error("[Cleanup] Ошибка очистки базы:", err);

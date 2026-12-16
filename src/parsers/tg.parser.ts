@@ -1,7 +1,6 @@
 import { load } from "cheerio";
 import { OrderParser, ParsedOrder } from "./types.js";
 import { parseDate } from "../utils/parseDate.js";
-
 export const TG_CHANNELS = [
   // Общий фриланс и удалёнка
   "sova_freelance",
@@ -21,6 +20,7 @@ export const TG_CHANNELS = [
   "frilans",
   "FRILANSb",
   "frilanss",
+  "@FreelancehuntProjects",
 
   // Казахстан
   "workitkz",
@@ -41,6 +41,27 @@ export const TG_CHANNELS = [
   "frilancekomfort",
   "remote_w0rk",
   "aivacancychannel", // AI-дизайн, нейросети, AI-видео
+  "zakazy_udalenka",
+  "theyseeku",
+  "udafrii",
+  "frilanser_vacansii",
+  "myresume_ru",
+  "talentedpeoples",
+  "g00djob4all",
+  "workk_on",
+  "WorksBCEM",
+  "IRemoter",
+  "projectxopencall",
+
+  // Новые: IT, разработка, DevOps
+  "freelancetg_dev",
+  "freelancetg_web",
+  "it_jobs_feed",
+  "javascript_jobs_feed",
+  "dou_jobs",
+  "devops_jobs_feed",
+  "habr_career",
+  "zakazy_it",
 
   // Новые: дизайн (UI/UX, графика, карточки, инфографика)
   "designs_job",
@@ -48,6 +69,12 @@ export const TG_CHANNELS = [
   "designer_ru",
   "designer_ru_work",
   "designvacancy",
+  "freelancetg_design",
+  "WrkDesigners",
+  "dsgn_vacancies",
+  "zakaz_design",
+  "infografikamptop",
+  "postavchikimp",
 
   // Новые: видеомонтаж, Reels/Shorts, моушн, продакшн
   "searcheditorr",
@@ -55,11 +82,21 @@ export const TG_CHANNELS = [
   "prodjob",
   "motionhunter",
   "mskeventjob",
+  "spbeventjob",
+  "rueventjob",
+  "vakansii_reelsmaker",
 
-  // Новые: тексты, копирайтинг, редактура, SMM
+  // Новые: тексты, копирайтинг, редактура, SMM, маркетинг
   "textodromo",
   "self_ma",
   "freelancechoice",
+  "freelancetg_smm",
+  "hr_affiliate",
+  "vdhl_good",
+  "WrkWriter",
+  "jobs_for_translators",
+  "digital_jobster",
+  "WrkSMMs",
 ]; // channels for parse
 const BATCH_SIZE = 8;
 

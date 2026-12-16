@@ -1,6 +1,14 @@
 export interface ParsedOrder {
   source:
-    "kwork" | "freelancehunt" | "tg" | "fl" | "freelancekz" | "freelanceru";
+    | "kwork"
+    | "freelancehunt"
+    | "tg"
+    | "fl"
+    | "freelancekz"
+    | "freelanceru"
+    | "allfreelancekz"
+    | "kadrof"
+    | "workspace";
   externalId: string;
   url: string;
   title: string;

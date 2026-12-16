@@ -5,6 +5,9 @@ import { kworkParser } from "./kwork.parser.js";
 import { flParser } from "./fl.parser.js";
 import { freelanceruParser } from "./freelanceru.parser.js";
 import { freelancekzParser } from "./freelancekz.parser.js";
+import { allfreelanceKzParser } from "./allfreelancekz.parser.js";
+import { kadrofParser } from "./kadrofru.parser.js";
+import { workspaceParser } from "./workspace.parser.js";
 
 export const ALL_PARSERS: OrderParser[] = [
   freelancehuntParser,
@@ -13,4 +16,7 @@ export const ALL_PARSERS: OrderParser[] = [
   flParser,
   freelanceruParser,
   freelancekzParser,
+  allfreelanceKzParser,
+  kadrofParser,
+  workspaceParser,
 ];

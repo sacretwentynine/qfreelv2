@@ -53,10 +53,17 @@ const STOP_WORDS = [
 ].map((w) => w.toLowerCase());
 
 const failedParsers = new Set<string>();
-function matchesTag(haystack: string, tag: string): boolean {
-  const escaped = tag.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  if (!escaped) return false;
-  return new RegExp(`(^|[^a-zа-яё0-9])${escaped}`, "i").test(haystack);
+
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export function matchesTag(text: string, tag: string): boolean {
+  const cleanTag = tag.trim();
+  if (!cleanTag) return false;
+  const regex = new RegExp(
+    `(?:^|[^\\p{L}\\p{N}])${escapeRegex(cleanTag)}`,
+    "iu",
+  );
+  return regex.test(text);
 }
 
 async function runParser<T>(
